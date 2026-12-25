@@ -1,0 +1,49 @@
+# HomeIOTScripts
+
+Hardened ESP32 FreeRTOS firmware sketches, maintenance guides, wiring diagrams, and pinout references for home environment and security monitoring.
+
+Both devices stream JSON events over LAN HTTP (with Bearer authentication) to a local event-logger endpoint, expose lightweight local diagnostics (`/health`, `/status`, `/reboot`), provide a USB serial CLI (`115200` baud), and use hardware task watchdogs for unattended operation.
+
+## Projects
+
+| Project | MCU | Hardware | Firmware | Guide | Wiring Diagram | Pinout |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Internet Temperature Monitor** (`esp32-c3-bed-01`) | ESP32-C3 Super Mini (single-core, Core 0) | DHT22 (open-drain), SSD1306 0.96" I2C OLED (anti-burn-in UI), RGB status LED | [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32Scripts/ESP32C3MiniInternetTemperatureMonitor.ino) | [Guide](ESP32Scripts/esp32-c3-mini-temperature-monitor-maintenance-guide.md) | [Circuit SVG](ESP32Scripts/esp32-c3-mini-temperature-monitor-circuit.svg) | [Pinout PNG](ESP32Scripts/esp32-c3-mini-temperature-monitor-pinout.png) |
+| **Internet Temperature & Door Monitor** (`esp32-hall-01` / `esp32-door-01`) | ESP32-WROOM-32 (38-pin DevKit, dual-core) | Magnetic reed switch, DHT22, TM1637 4-digit display, active buzzer | [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino) | [Guide](ESP32Scripts/esp32-wroom-temperature-door-monitor-maintenance-guide.md) | [Circuit SVG](ESP32Scripts/esp32-wroom-temperature-door-monitor-circuit.svg) | [Pinout JPG](ESP32Scripts/esp32-wroom-temperature-door-monitor-pinout.jpg) |
+
+## Repository Structure
+
+```text
+HomeIOTScripts/
+├── README.md
+└── ESP32Scripts/
+    ├── ESP32C3MiniInternetTemperatureMonitor.ino
+    ├── ESP32WROOMInternetTemperatureDoorMonitor.ino
+    ├── esp32-c3-mini-temperature-monitor-circuit.svg
+    ├── esp32-c3-mini-temperature-monitor-maintenance-guide.md
+    ├── esp32-c3-mini-temperature-monitor-pinout.png
+    ├── esp32-wroom-temperature-door-monitor-circuit.svg
+    ├── esp32-wroom-temperature-door-monitor-maintenance-guide.md
+    └── esp32-wroom-temperature-door-monitor-pinout.jpg
+```
+
+## Configuration Before Flashing
+
+Secrets, tokens, and LAN IP addresses have been redacted across all files. Replace the placeholders in Section 1 (`USER CONFIGURATION`) of each sketch before flashing:
+
+| Constant | Placeholder |
+| --- | --- |
+| `WIFI_SSID` | `"YOUR_WIFI_SSID"` |
+| `WIFI_PASS` | `"YOUR_WIFI_PASSWORD"` |
+| `LOGGER_URL` | `"http://YOUR_LOGGER_HOST:8080/events"` |
+| `LOGGER_TOKEN` | `"REPLACE_WITH_SHARED_BEARER_TOKEN"` |
+
+> **Tip:** Consider moving credentials into an untracked header (such as `secrets.h`) before committing changes after configuring your devices.
+
+### Arduino IDE Notes
+
+- Arduino IDE expects each `.ino` sketch to live in a folder with the same name as the `.ino` file when opened directly; copy or place the sketch into a matching folder if needed.
+- Required libraries:
+  - **ESP32-C3 Temperature Monitor:** `Adafruit SSD1306`, `Adafruit GFX Library` (built-in open-drain DHT22 driver included).
+  - **ESP32-WROOM Temperature & Door Monitor:** `DHT sensor library` (Adafruit), `Adafruit Unified Sensor`.
+- See each project's maintenance guide for exact board settings, pinout tables, API endpoints, serial CLI commands, event schemas, and troubleshooting steps.
