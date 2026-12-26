@@ -1,6 +1,6 @@
 # BedNetMon — Technical Architecture & Design Documentation
 
-Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) (~1,783 lines), a hardened single-core FreeRTOS environment monitor targeting the **ESP32-C3 Super Mini** (RISC-V, Core 0 only).
+Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) (~2,486 lines), a hardened single-core FreeRTOS environment monitor targeting the **ESP32-C3 Super Mini** (RISC-V, Core 0 only) with **parallel I2C OLED (`0x3C`) + BMP280 (`0x76`)**, open-drain DHT22, and RGB status LED.
 
 > **Security Note:** [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) defines `WIFI_SSID`, `WIFI_PASS`, and `LOGGER_TOKEN` as static string literals in Section 1. Secret values are intentionally redacted in both the source file and this document.
 >
@@ -19,19 +19,44 @@ Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniI
 | **USB CDC On Boot** | `Enabled` (set `Disabled` once verified for headless deployment) |
 | **Core Debug Level** | `None` |
 | **Upload / Serial Speed** | `115200` baud |
-| **External Libraries** | `Adafruit SSD1306`, `Adafruit GFX Library` |
-| **Sensor Driver** | Built-in self-contained open-drain DHT22 driver (no DHT library) |
+| **External Libraries** | `Adafruit SSD1306`, `Adafruit GFX Library`, `Adafruit BMP280 Library` (+ `Adafruit Unified Sensor`, `Adafruit BusIO`) |
+| **Sensor Driver** | Built-in self-contained open-drain DHT22 driver (no DHT library) + `Adafruit_BMP280` over shared mutex-guarded I2C |
 | **Timezone / NTP** | `IST-5:30` (UTC+5:30, no DST) via `in.pool.ntp.org`, `pool.ntp.org` |
-| **Telemetry Backend** | HTTP POST JSON to `http://YOUR_LOGGER_HOST:8080/events` (Rust event logger on DietPi) |
+| **Telemetry Backend** | HTTP POST JSON (`telemetry.env` + `telemetry.bmp280` + alerts) to `http://YOUR_LOGGER_HOST:8080/events` (Rust event logger on DietPi) |
 
 ### Hardware Architecture & Pinout
 
 | Peripheral | Interface | ESP32-C3 Pin(s) | Notes |
 | --- | --- | --- | --- |
-| GoldenMorning 0.96" OLED (SSD1306, 128×64, Blue) | I2C (`400 kHz`, addr `0x3C`) | `SDA = GPIO 3`, `SCL = GPIO 4` | Reset pin unused (`-1`); switch to `0x3D` if needed |
-| DHT22 (3-pin) | Open-drain 1-wire | `DAT = GPIO 5` | `GPIO_MODE_INPUT_OUTPUT_OD` with internal pull-up |
+| GoldenMorning 0.96" OLED (SSD1306, 128×64, Blue) | Shared I2C (`400 kHz`, addr `0x3C`) | `SDA = GPIO 3`, `SCL = GPIO 4` | Parallel Y-splice with BMP280; reset pin unused (`-1`); `0x3D` fallback |
+| BMP280 barometric sensor (6-pin, I2C mode) | Shared I2C (`400 kHz`, addr `0x76`) | `SDA = GPIO 3`, `SCL = GPIO 4`, `CSB = 3V3`, `SDO = GND` | Parallel Y-splice with OLED; `CSB → 3V3` locks I2C mode, `SDO → GND` sets `0x76` |
+| DHT22 (3-pin) | Open-drain 1-wire | `DAT = GPIO 5` | `GPIO_MODE_INPUT_OUTPUT_OD` with internal pull-up; primary temp/humidity source |
 | 4-pin RGB LED module | PWM (`analogWrite`) | `R = GPIO 6`, `G = GPIO 7`, `B = GPIO 10` | `COMMON_ANODE = false`, brightness `180/255` |
 | Strapping pins | Unconnected | `GPIO 2`, `GPIO 8`, `GPIO 9` | Left floating/unconnected for safe boot/flash |
+
+#### Parallel I2C Y-Splice Wiring (OLED + BMP280)
+
+Wire the OLED and BMP280 **in parallel** onto `GPIO 3 (SDA)` and `GPIO 4 (SCL)` — solder the matching lines together into clean Y-splices (plus heat-shrink insulation):
+
+```text
+ESP32-C3 Super Mini            OLED (0x3C)         BMP280 (0x76)
+───────────────────            ───────────         ─────────────
+   GPIO 3 (SDA) ───────┬────────► SDA
+                       └────────────────────────────► SDA
+
+   GPIO 4 (SCL) ───────┬────────► SCL
+                       └────────────────────────────► SCL
+
+   3V3 ────────────────┼────────► VCC
+                       ├────────────────────────────► VCC
+                       └────────────────────────────► CSB  (locks I2C mode)
+
+   GND ────────────────┼────────► GND
+                       ├────────────────────────────► GND
+                       └────────────────────────────► SDO  (sets addr 0x76)
+```
+
+> **Tip:** Both boards operate strictly on **3.3V logic**. Do **not** connect either sensor or the BMP280 `CSB` pin to `5V`.
 
 #### Wiring / Circuit Diagram
 
@@ -45,26 +70,28 @@ Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniI
 flowchart LR
     subgraph Hardware["Peripherals"]
         DHT["DHT22 Sensor\n(Open-Drain GPIO 5)"]
-        OLED["SSD1306 128x64 OLED\n(I2C 0x3C, SDA=3, SCL=4)"]
+        OLED["SSD1306 128x64 OLED\n(I2C 0x3C, Y-splice SDA=3, SCL=4)"]
+        BMP["BMP280 Barometer\n(I2C 0x76, Y-splice SDA=3, SCL=4\nCSB=3V3, SDO=GND)"]
         RGB["RGB LED Module\n(R=6, G=7, B=10)"]
         USB["USB Serial CDC\n(115200 baud CLI/Logs)"]
     end
 
     subgraph MCU["ESP32-C3 Super Mini (Single Core 0)"]
-        FW["BedNetMon Firmware\n(6 FreeRTOS Tasks + Task WDT)"]
+        FW["Firmware\n(6 FreeRTOS Tasks + Task WDT\n+ g_i2c_mux)"]
         BT["Bluetooth Radio\n(Stopped via btStop)"]
     end
 
     subgraph Network["Local / WAN Network"]
         AP["2.4 GHz Wi-Fi AP\n(STA Mode, No Sleep)"]
-        DNS["TCP:53 Probe Targets\n1.1.1.1 | 8.8.8.8 | 9.9.9.9"]
+        DNS["TCP Probe Targets\n1.1.1.1 / 8.8.8.8 / 9.9.9.9:443\n+ DNS:53 Fallback"]
         LOG["Rust Event Logger\nYOUR_LOGGER_HOST:8080/events"]
         NTP["SNTP Servers\nin.pool.ntp.org | pool.ntp.org"]
         CLIENT["LAN Client\nGET /health, /status\nPOST /reboot"]
     end
 
     DHT <-->|"~4.5ms read"| FW
-    FW -->|"400kHz I2C / 4fps"| OLED
+    FW -->|"400kHz I2C / 4fps (g_i2c_mux)"| OLED
+    FW <-->|"400kHz I2C / 2.5s (g_i2c_mux)"| BMP
     FW -->|"analogWrite PWM"| RGB
     USB <-->|"g_log_mux"| FW
     FW <--> AP
@@ -85,12 +112,12 @@ All six worker tasks are created with `xTaskCreatePinnedToCore(..., 0)` (lines 1
 
 | Task | Handle | Priority | Stack (Bytes) | Core | Cadence / Blocking | Responsibility |
 | --- | --- | :---: | :---: | :---: | --- | --- |
-| `sensor` | `g_task_sensor` | **2** | 4096 | 0 | 2500 ms (`delayWithWdt`) | DHT22 polling, 5-sample median, `floorf()`, fault tracking, `telemetry.env` queuing |
+| `sensor` | `g_task_sensor` | **2** | 5120 | 0 | 2500 ms (`delayWithWdt`) | DHT22 + BMP280 polling (`g_i2c_mux`), 5-sample medians, `floorf()`, fault tracking, `telemetry.env` + `telemetry.bmp280` queuing |
 | `led` | `g_task_led` | **2** | 3072 | 0 | 40 ms (`vTaskDelay`) | Connectivity indicator (solid green / 400 ms blinking red) |
-| `net_wdt` | `g_task_net_wdt` | **2** | 8192 | 0 | 5000 ms (500 ms offline) | Sole Wi-Fi owner, backoff reconnect, TCP:53 probing, SNTP sync |
-| `display` | `g_task_display` | **1** | 5120 | 0 | 250 ms (95 ms anim / 500 ms retry) | SSD1306 4 fps UI, anti-burn-in engine, contrast schedule, I2C recovery |
+| `net_wdt` | `g_task_net_wdt` | **2** | 8192 | 0 | 5000 ms (500 ms offline) | Sole Wi-Fi owner, backoff reconnect, TCP:443/53 probing, SNTP sync |
+| `display` | `g_task_display` | **1** | 5120 | 0 | 250 ms (95 ms anim / 500 ms retry) | SSD1306 4 fps UI (`g_i2c_mux`), anti-burn-in engine, contrast schedule, shared I2C recovery |
 | `telemetry` | `g_task_telemetry` | **1** | 8192 | 0 | 100 ms peek / 300 ms offline / 1–15 s backoff | Dual-queue HTTP POST streamer (alerts before telemetry) |
-| `control` | `g_task_control` | **1** | 6144 | 0 | 25 ms (`vTaskDelay`) | Optional HTTP server, Serial CLI, safe deferred reboot |
+| `control` | `g_task_control` | **1** | 7168 | 0 | 25 ms (`vTaskDelay`) | Optional HTTP server, Serial CLI, safe deferred reboot |
 | `loop()` | Arduino default | 1 | — | 0 | 1000 ms (`vTaskDelay`) | Idle stub |
 
 Every task yields explicitly on every loop iteration — there are **no unbounded busy-wait loops**.
@@ -117,29 +144,31 @@ Background auto-reconnect and multi-task `WiFi.*` calls easily cause state races
 - `WiFi.setAutoReconnect(false)`, `WiFi.persistent(false)` (avoids flash wear/stalls), `WiFi.softAPdisconnect(true)`, `WiFi.mode(WIFI_STA)`, and `WiFi.setSleep(false)` are configured once in `setup()`.
 - **`netWatchdogTask` is the sole owner** of Wi-Fi reconnection and `WiFi.RSSI()` polling; other tasks read cached `g_state.wifi_up` and `g_state.wifi_rssi`.
 - During manual reconnect, `netWatchdogTask` sets `g_state.net_reconfiguring = true`, waits **50 ms** so `telemetryTask` skips starting new sockets, calls `WiFi.disconnect(false, false)`, waits **150 ms**, then calls `startWifiSta()`.
-- `WIFI_POST_SETTLE_MS = 500` delays POSTs after reconnect so DHCP/ARP stabilize first.
-- `WiFi.setTxPower(WIFI_POWER_8_5dBm)` lowers peak RF current draw and heat on the compact Super Mini regulator.
-- Internet probing is trimmed to **3 DNS targets × 800 ms** (~2.4 s worst case) instead of long hangs.
-- HTTP uses `http.setReuse(false)` with bounded connect (`3000 ms`) and read (`4000 ms`) timeouts.
+- `WIFI_PROBE_SETTLE_MS = 400` and `WIFI_POST_SETTLE_MS = 1500` delay first probe and POST after reconnect so DHCP/ARP/lwIP stabilize first.
+- `WiFi.setTxPower(WIFI_POWER_13dBm)` boosts link margin for weak RSSI (`< -75 dBm`); drop to 11/8.5 dBm if unstable at close range.
+- Internet probing tries **TCP:443 first** (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`, bypassing ISP port-53 filtering) with DNS:53 fallbacks (`1.1.1.1`, `8.8.8.8`) and `1200 ms` per-target timeout.
+- HTTP uses `http.setReuse(false)` with bounded connect (`4000 ms`) and read (`6000 ms`) timeouts.
 
 ### 2.5 Bluetooth Disabled & USB CDC Boot Recovery Window
 - `btStop()` is executed at boot when `CONFIG_BT_ENABLED` is enabled (lines 1719–1721), freeing RAM and eliminating BT/Wi-Fi coexistence scheduling overhead on Core 0.
 - `delay(2500)` immediately after `Serial.begin(115200)` gives the USB-Serial-JTAG CDC interface a clean recovery window before Wi-Fi initializes.
 
-### 2.6 Mutex Discipline, Copy-Under-Lock & Non-Blocking Queues
-- `g_state_mux` and `g_log_mux` are **FreeRTOS mutexes** (`xSemaphoreCreateMutex()`), which provide priority inheritance to mitigate priority inversion between Priority-1 (`display`, `telemetry`, `control`) and Priority-2 (`sensor`, `led`, `net_wdt`) tasks.
+### 2.6 Mutex Discipline, Lock Hierarchy & Non-Blocking Queues
+- `g_i2c_mux`, `g_state_mux`, and `g_log_mux` are **FreeRTOS mutexes** (`xSemaphoreCreateMutex()`), providing priority inheritance to mitigate priority inversion between Priority-1 (`display`, `telemetry`, `control`) and Priority-2 (`sensor`, `led`, `net_wdt`) tasks.
+- **Strict lock hierarchy:** `g_i2c_mux` (guards `Wire`, `g_oled`, `g_bmp`, `g_i2c_bus_ready`, `g_i2c_bus_epoch`) → `g_state_mux` (`g_state`) → `g_log_mux` (`Serial`). Never nest in reverse, and **never** call `LOG*()` or `emitEvent()` while holding `g_i2c_mux` or `g_state_mux`.
 - **Copy-under-lock:** tasks take `g_state_mux` with short bounded timeouts (20–200 ms), snapshot fields into local variables, and release immediately before slow I/O (I2C rendering, `snprintf`, HTTP POST).
-- **Strict lock-order rule:** `emitEvent()` must **never** be called while holding `g_state_mux`, because `emitEvent()` acquires `g_state_mux` if the target queue is full to increment `dropped_events`.
 - **Non-blocking producers:** `xQueueSend(target, &item, 0)` never stalls `sensor`, `net_wdt`, or `control` when a queue fills.
 
-### 2.7 Bounded I2C & Frame Rate Pacing
-- `Wire.setTimeOut(50)` prevents a hung/noisy I2C bus from locking Core 0 indefinitely.
-- `recoverI2CBus()` toggles up to 9 SCL pulses + STOP condition before `Wire.begin()` to unstick SDA after brownouts or glitches.
+### 2.7 Shared I2C Bus (`OLED` + `BMP280`), Recovery & Frame Rate Pacing
+- Both the **SSD1306 OLED (`0x3C`)** and **BMP280 (`0x76`)** share `GPIO 3 (SDA)` / `GPIO 4 (SCL)` at `400 kHz` with `Wire.setTimeOut(50)` and `g_i2c_mux` (`I2C_MUX_DISPLAY_WAIT_MS = 150`, `I2C_MUX_SENSOR_WAIT_MS = 250`).
+- `shouldRecoverSharedBusLocked()` only triggers a full 9-clock bus reset (`recoverI2CBusPins()`) when SDA is stuck LOW or the peer device also fails ACK — rate-limited by `I2C_BUS_RECOVER_MIN_MS = 5000` so a single disconnected sensor never thrashes the healthy peer.
+- `g_i2c_bus_epoch` increments on every bus re-init so both `sensorTask` and `displayTask` know to re-initialize their peripheral.
+- `initBmp280Locked()` verifies chip ID (`0x56`/`0x57`/`0x58`; flags `0x60` as BME280) and configures `MODE_NORMAL` (`SAMPLING_X2` temp, `SAMPLING_X16` pressure, `FILTER_X4`, `STANDBY_MS_1000`) to minimize self-heating and avoid `MODE_FORCED`'s unbounded wait loop.
 - Display updates run at **4 fps** (`250 ms` frame period), keeping Priority-1 rendering overhead light relative to Wi-Fi and sensor work.
 
 ### 2.8 Fixed-Size Buffers & Stack High-Water Mark Telemetry
-- Events use fixed `EventItem { char json[256]; }` queue slots (alert queue: 16 × 256 B = 4 KB; telemetry queue: 32 × 256 B = 8 KB).
-- Logging and CLI responses use fixed stack buffers (`line[256]`, `resp[768]`, `auth_header[160]`) to limit heap fragmentation.
+- Events use fixed `EventItem { char json[256]; }` queue slots (alert queue: 16 × 256 B = 4 KB; telemetry queue: 64 × 256 B = 16 KB for `telemetry.env` + `telemetry.bmp280`).
+- Logging and CLI responses use fixed stack buffers (`line[256]`, `resp[1024]`, `auth_header[160]`) to limit heap fragmentation.
 - `stackHwmBytes()` reports `uxTaskGetStackHighWaterMark(handle) * sizeof(StackType_t)` for all 6 tasks in `/status` and Serial `diag`.
 
 ---
@@ -392,7 +421,7 @@ sequenceDiagram
 
 ## 5. Configuration Reference
 
-All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino#L44-L155).
+All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino#L48-L204).
 
 ### 5.1 User Credentials, Endpoints & Feature Toggles
 
@@ -415,10 +444,14 @@ All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemper
 
 | Symbol | Value | Description |
 | --- | --- | --- |
-| `OLED_SDA_PIN` / `OLED_SCL_PIN` | `3` / `4` | I2C pins for SSD1306 |
-| `OLED_ADDR` | `0x3C` | I2C address (`0x3D` fallback) |
+| `I2C_SDA_PIN` / `I2C_SCL_PIN` | `3` / `4` | Shared I2C pins (parallel Y-splice for SSD1306 OLED + BMP280) |
+| `I2C_CLOCK_HZ` / `I2C_TIMEOUT_MS` | `400000` / `50` | I2C Fast Mode clock (400 kHz) and Wire timeout (50 ms) |
+| `OLED_ADDR` | `0x3C` | SSD1306 I2C address (`0x3D` fallback) |
 | `OLED_WIDTH` / `OLED_HEIGHT` | `128` / `64` | Panel pixel resolution |
-| `OLED_I2C_HZ` | `400000` | I2C Fast Mode clock (400 kHz) |
+| `BMP280_ADDR` | `0x76` | BMP280 I2C address (6-pin module: `CSB = 3V3`, `SDO = GND`) |
+| `BMP280_REF_NAME` | `"local_ref"` | Reference location label placeholder (set before flashing) |
+| `BMP280_REF_ELEVATION_M` | `0.0f` | Local elevation in meters MSL for QNH sea-level pressure adjustment |
+| `BMP280_REF_SEA_LEVEL_HPA` | `1013.25f` | ISA standard sea-level pressure for barometric altitude |
 | `DHT22_PIN` | `5` | Open-drain DHT22 data pin |
 | `RGB_R_PIN` / `RGB_G_PIN` / `RGB_B_PIN` | `6` / `7` / `10` | PWM output pins for RGB LED |
 | `COMMON_ANODE` | `false` | Set `true` if common pin is VCC (`+`) |
@@ -432,7 +465,10 @@ All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemper
 | `SENSOR_POLL_MS` | `2500` | Delay between DHT22 reads (datasheet min: 2000 ms) |
 | `SENSOR_REPORT_MS` | `60000` | Periodic `telemetry.env` emit interval (60 s) |
 | `MEDIAN_WINDOW` | `5` | Circular median filter sample count |
-| `DHT_FAIL_ALERT_THRESHOLD` | `6` | Consecutive failures (~15 s) before `sensor.fault` |
+| `DHT_FAIL_ALERT_THRESHOLD` / `BMP_FAIL_ALERT_THRESHOLD` | `6` / `6` | Consecutive failures (~15 s) before `sensor.fault` |
+| `TEMP_DIFF_WARN_C` | `2.0f` | Warning log threshold for `\|BMP280 - DHT22\|` |
+| `I2C_BUS_RECOVER_MIN_MS` | `5000` | Minimum interval between shared I2C bus resets |
+| `I2C_MUX_DISPLAY_WAIT_MS` / `I2C_MUX_SENSOR_WAIT_MS` | `150` / `250` | `g_i2c_mux` acquire timeouts for OLED and BMP280 tasks |
 | `OLED_CONTRAST_DAY` / `OLED_CONTRAST_NIGHT` | `0x60` / `0x18` | SSD1306 contrast register values (night: 22:00–06:30 IST) |
 | `OLED_FRAME_MS` | `250` | Normal UI frame interval (4 fps) |
 | `OLED_ORBIT_STEP_MS` | `60000` | 12-point pixel orbit advance interval (60 s) |
@@ -448,21 +484,21 @@ All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemper
 
 | Symbol | Value | Description |
 | --- | --- | --- |
-| `WIFI_TX_POWER` | `WIFI_POWER_8_5dBm` | Radio transmit power (raise to 11/13 dBm if RSSI < -75) |
-| `WIFI_BACKOFF_INIT_MS` / `WIFI_BACKOFF_MAX_MS` | `15000` / `60000` | Manual reconnect exponential backoff bounds |
-| `WIFI_POST_SETTLE_MS` | `500` | Post-connect wait before allowing HTTP POSTs |
+| `WIFI_TX_POWER` | `WIFI_POWER_13dBm` | Radio transmit power (drop to 11/8.5 dBm if unstable at close range) |
+| `WIFI_BACKOFF_INIT_MS` / `WIFI_BACKOFF_MAX_MS` | `6000` / `60000` | Manual reconnect exponential backoff bounds (`6s→12s→24s→48s→60s`) |
+| `WIFI_PROBE_SETTLE_MS` / `WIFI_POST_SETTLE_MS` | `400` / `1500` | Post-connect settle delays before first probe / HTTP POST |
 | `CHECK_INTERVAL_MS` | `5000` | Internet probe cadence while online |
-| `PROBE_TIMEOUT_MS` | `800` | Per-target TCP:53 connect timeout |
+| `PROBE_TIMEOUT_MS` | `1200` | Per-target TCP connect timeout |
 | `FAIL_THRESHOLD` | `3` | Consecutive failed probes before grace period |
 | `OUTAGE_CONFIRM_WAIT_MS` | `5000` | Grace window before declaring outage |
 | `OUTAGE_REBOUND_POLL_MS` | `500` | Probe cadence during boot wait or confirmed outage |
 | `NTP_RETRY_MS` | `1800000` | Re-kick SNTP interval if unsynced (30 min) |
 | `WDT_TIMEOUT_SEC` | `30` | ESP Task Watchdog timeout |
-| `ALERT_QUEUE_LEN` / `TELEM_QUEUE_LEN` | `16` / `32` | Event queue depths |
+| `ALERT_QUEUE_LEN` / `TELEM_QUEUE_LEN` | `16` / `64` | Event queue depths (`telemetry.env` + `telemetry.bmp280`) |
 | `EVENT_MAX_PAYLOAD` | `256` | Max JSON bytes per queued event |
-| `HTTP_CONNECT_TIMEOUT_MS` / `HTTP_READ_TIMEOUT_MS` | `3000` / `4000` | Outbound `HTTPClient` timeouts |
+| `HTTP_CONNECT_TIMEOUT_MS` / `HTTP_READ_TIMEOUT_MS` | `4000` / `6000` | Outbound `HTTPClient` timeouts |
 | `HTTP_BACKOFF_MAX_EXP` | `5` | Retry backoff steps: `1, 2, 4, 8, 15 s` (capped) |
-| `FALLBACK_TARGETS[]` | `1.1.1.1:53`, `8.8.8.8:53`, `9.9.9.9:53` | Cloudflare, Google, Quad9 DNS TCP probe targets |
+| `FALLBACK_TARGETS[]` | `1.1.1.1:443`, `8.8.8.8:443`, `9.9.9.9:443`, `1.1.1.1:53`, `8.8.8.8:53` | TCP:443 primary probes + DNS:53 fallbacks |
 | `ORBIT_TABLE[]` | 12 `(dx, dy)` entries | Perimeter loop from `(-2,-1)` to `(-2,0)` |
 
 ---
@@ -474,7 +510,7 @@ All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemper
 | Method | Path | Auth Required | Response |
 | --- | --- | :---: | --- |
 | `GET` | `/health` | No | `{"ok":true}` (`200`) |
-| `GET` | `/status` | No | Full diagnostics JSON (768 B buffer; see fields below) |
+| `GET` | `/status` | No | Full diagnostics JSON (1024 B buffer; see fields below) |
 | `POST` | `/reboot` | Yes (when `REQUIRE_HTTP_AUTH = true`) | Schedules deferred reboot (`200`); `401` if Bearer token missing/mismatch |
 
 ### 6.2 Serial CLI (`115200` baud, CR/LF terminated, `ENABLE_SERIAL_CLI = 1`)
@@ -491,7 +527,8 @@ All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemper
 | --- | --- |
 | **Identity** | `ok`, `device` |
 | **Connectivity** | `wifi`, `internet`, `ntp_synced`, `rssi` |
-| **Environment** | `temp_c` (floored int or `null`), `temp_raw_c` (median float or `null`), `humidity_pct` (`null` on fault), `sensor_ok`, `sensor_fail_count`, `dht_err`, `oled_ok` |
+| **Environment (DHT22)** | `temp_c` (floored int or `null`), `temp_raw_c` (median float or `null`), `temp_source` (`"dht22"`), `humidity_pct` (`null` on fault), `sensor_ok`, `sensor_fail_count`, `dht_err` |
+| **Barometric / Compare (BMP280)** | `bmp_ok`, `bmp_chip_id` (hex string), `bmp_fail_count`, `bmp_err`, `bmp_temp_c`, `temp_delta_c`, `pressure_hpa`, `sea_level_hpa`, `altitude_m`, `baro_ref`, `baro_ref_elev_m`, `oled_ok` |
 | **Health & Memory** | `reset_reason`, `reset_name`, `uptime_s`, `free_heap`, `min_free_heap` |
 | **Queues & Counters** | `alert_q`, `telem_q`, `sent`, `failed_posts`, `dropped` |
 | **Task Stack HWM (Bytes)** | `stack_hwm_b.{sensor, display, led, net_wdt, telemetry, control}` |
@@ -510,9 +547,10 @@ All events posted to `LOGGER_URL` use:
 | `wifi.connected` | `info` | Alert | Wi-Fi link transition up | `{"tz":"IST-5:30"}` |
 | `net.lost` | `warn` | Alert | Outage confirmed after grace | `{"source":"probe"}` |
 | `net.restored` | `info` | Alert | Probe OK after outage (or boot wait ≥ 30 s) | `{"downtime_s":int}` or `{"downtime_s":int,"from_boot":true}` |
-| `sensor.fault` | `error` | Alert | 6 consecutive DHT22 failures | `{"sensor":"dht22","reason":"<DhtErr>"}` |
-| `sensor.recovered` | `info` | Alert | First valid read after fault | `{"sensor":"dht22"}` |
+| `sensor.fault` | `error` | Alert | 6 consecutive DHT22 or BMP280 failures | `{"sensor":"dht22","reason":"<DhtErr>"}` or `{"sensor":"bmp280","reason":"<BmpErr>","chip_id":"0x.."}` |
+| `sensor.recovered` | `info` | Alert | First valid read after fault | `{"sensor":"dht22"}` or `{"sensor":"bmp280"}` |
 | `telemetry.env` | `info` | Telemetry | Every 60 s or on `wifi_connect_epoch` change | `{"temp_c":int,"humidity_pct":float,"rssi":int}` |
+| `telemetry.bmp280` | `info` | Telemetry | Every 60 s or on `wifi_connect_epoch` change | `{"temp_c":float,"pressure_hpa":float,"sea_level_hpa":float,"altitude_m":float,"ref":"...","dht_temp_c":float\|null,"temp_delta_c":float\|null,"rssi":int}` |
 
 ---
 

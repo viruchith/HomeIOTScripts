@@ -1,9 +1,379 @@
-<svg id="schematic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 740" width="1200" height="740" role="img" aria-label="ESP32-C3 Super Mini Bedroom Environment Monitor Wiring Diagram">
-            <defs id="svgDefs"><pattern id="gridMinor" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#132036" stroke-width="0.8"/></pattern><pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#gridMinor)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1d3152" stroke-width="1.1"/></pattern></defs>
-            <g id="layerBg"><rect width="1200" height="740" fill="#0b1220"/><rect width="1200" height="740" fill="url(#gridMajor)"/><rect x="16" y="16" width="1168" height="708" rx="10" fill="none" stroke="#1d3152" stroke-width="1.5"/><g><text x="1164" y="696" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="11" font-weight="700">ESP32-C3 SUPER MINI · esp32-c3-bed-01</text><text x="1164" y="711" fill="#94a3b8" text-anchor="end" font-family="var(--font-sans)" font-size="9.5">REV 2.0 · NON-STRAPPING I2C (GPIO 3/4) · 3.3V LOGIC ONLY</text></g></g>
-            <g id="layerPowerRails"><g class="wire-hit net-item" data-net="power"><path d="M 46 64 L 1140 64" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 46 64 L 1140 64" fill="none" stroke="#f43f5e" stroke-width="3.6" class="wire-line wire-anim"/></g><rect x="46" y="34" width="168" height="21" rx="5" fill="#0b1220" stroke="#f43f5e" stroke-width="1.3"/><text x="130" y="48" fill="#f43f5e" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700">+3.3V BUS RAIL (3.3V ONLY)</text><g class="wire-hit net-item" data-net="power"><path d="M 46 648 L 1140 648" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 46 648 L 1140 648" fill="none" stroke="#94a3b8" stroke-width="3.6" class="wire-line wire-anim"/></g><rect x="46" y="658" width="134" height="21" rx="5" fill="#0b1220" stroke="#94a3b8" stroke-width="1.3"/><text x="113" y="672" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="700">GND BUS RAIL (0V)</text><g class="wire-hit net-item" data-net="power"><path d="M 700 306 L 746 306 L 746 64" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 700 306 L 746 306 L 746 64" fill="none" stroke="#f43f5e" stroke-width="2.8" class="wire-line wire-anim"/></g><circle cx="746" cy="64" r="4.2" fill="#f43f5e" class="net-item" data-net="power"/><g class="wire-hit net-item" data-net="power"><path d="M 700 264 L 782 264 L 782 648" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 700 264 L 782 264 L 782 648" fill="none" stroke="#94a3b8" stroke-width="2.8" class="wire-line wire-anim"/></g><circle cx="782" cy="648" r="4.2" fill="#94a3b8" class="net-item" data-net="power"/><g class="wire-hit net-item" data-net="power"><path d="M 904 306 L 824 306 L 824 64" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 904 306 L 824 306 L 824 64" fill="none" stroke="#f43f5e" stroke-width="2.6" class="wire-line wire-anim"/></g><circle cx="824" cy="64" r="4.2" fill="#f43f5e" class="net-item" data-net="power"/><g class="wire-hit net-item" data-net="power"><path d="M 904 264 L 858 264 L 858 648" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 904 264 L 858 264 L 858 648" fill="none" stroke="#94a3b8" stroke-width="2.6" class="wire-line wire-anim"/></g><circle cx="858" cy="648" r="4.2" fill="#94a3b8" class="net-item" data-net="power"/><g class="wire-hit net-item" data-net="power"><path d="M 288 184 L 338 184 L 338 64" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 288 184 L 338 184 L 338 64" fill="none" stroke="#f43f5e" stroke-width="2.6" class="wire-line wire-anim"/></g><circle cx="338" cy="64" r="4.2" fill="#f43f5e" class="net-item" data-net="power"/><g class="wire-hit net-item" data-net="power"><path d="M 288 260 L 306 260 L 306 322 L 46 322 L 46 648" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 288 260 L 306 260 L 306 322 L 46 322 L 46 648" fill="none" stroke="#94a3b8" stroke-width="2.6" class="wire-line wire-anim"/></g><circle cx="46" cy="648" r="4.2" fill="#94a3b8" class="net-item" data-net="power"/><g class="wire-hit net-item" data-net="power"><path d="M 288 542 L 316 542 L 316 648" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 288 542 L 316 542 L 316 648" fill="none" stroke="#94a3b8" stroke-width="2.6" class="wire-line wire-anim"/></g><circle cx="316" cy="648" r="4.2" fill="#94a3b8" class="net-item" data-net="power"/></g>
-            <g id="layerSignalWires"><g class="wire-hit net-item" data-net="dht"><path d="M 288 222 L 500 222" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 288 222 L 500 222" fill="none" stroke="#f97316" stroke-width="3" class="wire-line wire-anim"/></g><g class="wire-hit net-item" data-net="rgb"><path d="M 288 422 L 446 422 L 446 264 L 500 264" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 288 422 L 446 422 L 446 264 L 500 264" fill="none" stroke="#ef4444" stroke-width="2.8" class="wire-line wire-anim"/></g><g class="wire-hit net-item" data-net="rgb"><path d="M 288 462 L 422 462 L 422 306 L 500 306" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 288 462 L 422 462 L 422 306 L 500 306" fill="none" stroke="#22c55e" stroke-width="2.8" class="wire-line wire-anim"/></g><g class="wire-hit net-item" data-net="rgb"><path d="M 288 502 L 398 502 L 398 432 L 500 432" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 288 502 L 398 502 L 398 432 L 500 432" fill="none" stroke="#3b82f6" stroke-width="2.8" class="wire-line wire-anim"/></g><g class="wire-hit net-item" data-net="oled"><path d="M 700 348 L 740 348 A 6 6 0 0 1 752 348 L 776 348 A 6 6 0 0 1 788 348 L 818 348 A 6 6 0 0 1 830 348 L 852 348 A 6 6 0 0 1 864 348 L 904 348" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 700 348 L 740 348 A 6 6 0 0 1 752 348 L 776 348 A 6 6 0 0 1 788 348 L 818 348 A 6 6 0 0 1 830 348 L 852 348 A 6 6 0 0 1 864 348 L 904 348" fill="none" stroke="#eab308" stroke-width="3" class="wire-line wire-anim"/></g><g class="wire-hit net-item" data-net="oled"><path d="M 700 390 L 776 390 A 6 6 0 0 0 788 390 L 852 390 A 6 6 0 0 0 864 390 L 904 390" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 700 390 L 776 390 A 6 6 0 0 0 788 390 L 852 390 A 6 6 0 0 0 864 390 L 904 390" fill="none" stroke="#06b6d4" stroke-width="3" class="wire-line wire-anim"/></g></g>
-            <g id="layerComponents"><g class="wire-hit"><rect x="500" y="162" width="200" height="400" rx="14" fill="#131e33" stroke="#475569" stroke-width="2.4"/><rect x="568" y="148" width="64" height="28" rx="6" fill="#94a3b8" stroke="#475569" stroke-width="1.6"/><rect x="576" y="154" width="48" height="10" rx="3" fill="#1e293b"/><text x="600" y="191" fill="#cbd5e1" text-anchor="middle" font-family="var(--font-mono)" font-size="9" font-weight="700">USB-C</text><rect x="530" y="180" width="28" height="16" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/><circle cx="544" cy="188" r="4" fill="#334155"/><text x="544" y="206" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="8">RST</text><rect x="642" y="180" width="28" height="16" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/><circle cx="656" cy="188" r="4" fill="#334155"/><text x="656" y="206" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="8">BOOT</text><rect x="556" y="290" width="88" height="112" rx="6" fill="#293548" stroke="#64748b" stroke-width="1.6"/><text x="600" y="340" fill="#e2e8f0" text-anchor="middle" font-family="var(--font-mono)" font-size="12" font-weight="700">ESP32-C3</text><text x="600" y="356" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="9">SUPER MINI</text><circle cx="574" cy="432" r="4" fill="#ef4444"/><text x="574" y="445" fill="#fca5a5" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5">PWR</text><circle cx="626" cy="432" r="4" fill="#3b82f6"/><text x="626" y="445" fill="#93c5fd" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5">G8 LED</text><rect x="556" y="502" width="88" height="42" rx="4" fill="#78350f" stroke="#d97706" stroke-width="1.2"/><path d="M 568 534 L 568 512 L 584 512 L 584 532 L 600 532 L 600 512 L 616 512 L 616 532 L 632 532 L 632 512" fill="none" stroke="#fbbf24" stroke-width="2"/><text x="600" y="556" fill="#fcd34d" text-anchor="middle" font-family="var(--font-mono)" font-size="7.5" font-weight="700">2.4 GHz ANTENNA</text></g><text x="600" y="584" fill="#94a3b8" text-anchor="middle" font-family="var(--font-sans)" font-size="10">Front (component) view, USB-C at top — always verify silkscreen labels on your PCB revision.</text><g class="wire-hit net-item" data-net="dht"><rect x="92" y="158" width="196" height="138" rx="10" fill="#111c30" stroke="#334155" stroke-width="2"/><text x="106" y="178" fill="#e2e8f0" font-family="var(--font-sans)" font-size="12" font-weight="700">DHT22 (3-Pin)</text><rect x="196" y="165" width="64" height="17" rx="4" fill="rgba(244,63,94,0.16)" stroke="#f43f5e" stroke-width="1"/><text x="228" y="177" fill="#f43f5e" text-anchor="middle" font-family="var(--font-mono)" font-size="8.5" font-weight="700">3.3V ONLY</text><rect x="106" y="190" width="78" height="74" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/><rect x="114" y="200" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="130" y="200" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="146" y="200" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="162" y="200" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="114" y="212" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="130" y="212" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="146" y="212" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="162" y="212" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="114" y="224" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="130" y="224" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="146" y="224" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="162" y="224" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="114" y="236" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="130" y="236" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="146" y="236" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="162" y="236" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="114" y="248" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="130" y="248" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="146" y="248" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="162" y="248" width="11" height="7" rx="1.5" fill="#cbd5e1"/><rect x="192" y="230" width="16" height="8" rx="1.5" fill="#475569" stroke="#fbbf24" stroke-width="0.8"/><text x="200" y="247" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="7">R1 SMD</text><text x="278" y="188" fill="#f43f5e" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">+ (VCC)</text><text x="278" y="226" fill="#f97316" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">OUT (DAT)</text><text x="278" y="264" fill="#94a3b8" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">- (GND)</text></g><text x="102" y="311" fill="#94a3b8" font-family="var(--font-sans)" font-size="8.6">Pin order varies by breakout PCB (+, OUT, - vs OUT, +, -) — follow printed labels.</text><g class="wire-hit net-item" data-net="rgb"><rect x="92" y="392" width="196" height="170" rx="10" fill="#111c30" stroke="#334155" stroke-width="2"/><text x="106" y="412" fill="#e2e8f0" font-family="var(--font-sans)" font-size="12" font-weight="700">4-Pin RGB LED</text><circle cx="148" cy="474" r="30" fill="rgba(255,255,255,0.08)" stroke="#94a3b8" stroke-width="1.6"/><circle cx="137" cy="482" r="8" fill="#ef4444" opacity="0.9"/><circle cx="148" cy="463" r="8" fill="#22c55e" opacity="0.9"/><circle cx="159" cy="482" r="8" fill="#3b82f6" opacity="0.9"/><path d="M 130 460 A 22 22 0 0 1 144 451" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.45" stroke-linecap="round"/><text x="106" y="526" fill="#22c55e" font-family="var(--font-mono)" font-size="8.5" font-weight="700">Solid GREEN = Internet OK</text><text x="106" y="539" fill="#ef4444" font-family="var(--font-mono)" font-size="8.5" font-weight="700">Blinking RED = Offline</text><text x="278" y="426" fill="#ef4444" text-anchor="end" font-family="var(--font-mono)" font-size="10" font-weight="700">R</text><text x="278" y="466" fill="#22c55e" text-anchor="end" font-family="var(--font-mono)" font-size="10" font-weight="700">G</text><text x="278" y="506" fill="#3b82f6" text-anchor="end" font-family="var(--font-mono)" font-size="10" font-weight="700">B</text><text x="278" y="546" fill="#94a3b8" text-anchor="end" font-family="var(--font-mono)" font-size="10" font-weight="700">- (GND)</text></g><g class="wire-hit net-item" data-net="oled"><rect x="904" y="198" width="220" height="220" rx="10" fill="#102850" stroke="#2563eb" stroke-width="2.2"/><circle cx="918" cy="212" r="6.5" fill="#0b1220" stroke="#eab308" stroke-width="2"/><circle cx="1110" cy="212" r="6.5" fill="#0b1220" stroke="#eab308" stroke-width="2"/><circle cx="918" cy="404" r="6.5" fill="#0b1220" stroke="#eab308" stroke-width="2"/><circle cx="1110" cy="404" r="6.5" fill="#0b1220" stroke="#eab308" stroke-width="2"/><text x="1014" y="220" fill="#dbeafe" text-anchor="middle" font-family="var(--font-sans)" font-size="10.5" font-weight="700">0.96" I2C OLED (BLUE)</text><rect x="952" y="250" width="156" height="104" rx="6" fill="#020617" stroke="#3b82f6" stroke-width="1.6"/><rect x="956" y="254" width="148" height="96" rx="5" fill="none" stroke="#38bdf8" stroke-width="1.2"/><line x1="964" y1="302" x2="1020" y2="302" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2"/><line x1="1040" y1="302" x2="1096" y2="302" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2"/><polygon points="1030,298 1034,302 1030,306 1026,302" fill="none" stroke="#38bdf8" stroke-width="1.2"/><rect x="966" y="263" width="7" height="18" rx="3.5" fill="none" stroke="#38bdf8" stroke-width="1.2"/><circle cx="969.5" cy="284" r="5" fill="#38bdf8"/><rect x="968" y="270" width="3" height="12" fill="#38bdf8"/><text x="982" y="286" fill="#38bdf8" font-family="var(--font-mono)" font-size="24" font-weight="700">28°C</text><path d="M 1073 289 A 13 13 0 1 1 1091 289" fill="none" stroke="#1d4ed8" stroke-width="2.4"/><path d="M 1073 289 A 13 13 0 0 1 1089 269" fill="none" stroke="#38bdf8" stroke-width="2.4"/><line x1="1082" y1="280" x2="1089" y2="271" stroke="#38bdf8" stroke-width="1.5"/><circle cx="1082" cy="280" r="2" fill="#38bdf8"/><path d="M 969.5 312 C 963 322, 962 336, 969.5 336 C 977 336, 976 322, 969.5 312 Z" fill="#38bdf8"/><text x="982" y="335" fill="#38bdf8" font-family="var(--font-mono)" font-size="21" font-weight="700">63.1%</text><path d="M 1073 338 A 13 13 0 1 1 1091 338" fill="none" stroke="#1d4ed8" stroke-width="2.4"/><path d="M 1073 338 A 13 13 0 0 1 1091 322" fill="none" stroke="#38bdf8" stroke-width="2.4"/><line x1="1082" y1="329" x2="1090" y2="323" stroke="#38bdf8" stroke-width="1.5"/><circle cx="1082" cy="329" r="2" fill="#38bdf8"/><rect x="922" y="376" width="184" height="22" rx="5" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1"/><text x="1014" y="391" fill="#bae6fd" text-anchor="middle" font-family="var(--font-mono)" font-size="8.4" font-weight="700">Addr: 0x3C · 400 kHz · Non-strapping</text><text x="914" y="268" fill="#94a3b8" text-anchor="start" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GND</text><text x="914" y="310" fill="#f43f5e" text-anchor="start" font-family="var(--font-mono)" font-size="9.5" font-weight="700">VCC</text><text x="914" y="352" fill="#eab308" text-anchor="start" font-family="var(--font-mono)" font-size="9.5" font-weight="700">SCL</text><text x="914" y="394" fill="#06b6d4" text-anchor="start" font-family="var(--font-mono)" font-size="9.5" font-weight="700">SDA</text></g></g>
-            <g id="layerResistors"><g class="wire-hit net-item" data-net="dht"><path d="M 372 64 L 372 222" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M 372 64 L 372 222" fill="none" stroke="#f59e0b" stroke-width="2" class="wire-line wire-anim"/></g><circle cx="372" cy="64" r="4" fill="#f43f5e" class="net-item" data-net="dht"/><circle cx="372" cy="222" r="4" fill="#f97316" class="net-item" data-net="dht"/><g class="wire-hit net-item" data-net="dht"><rect x="362" y="122" width="20" height="44" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/><path d="M 372 122 L 372 129 L 366 132 L 378 138 L 366 144 L 378 150 L 366 156 L 372 159 L 372 166" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="386" y="141" fill="#e2e8f0" font-family="var(--font-mono)" font-size="10" font-weight="700">4.7k–10kΩ</text><text x="386" y="154" fill="#94a3b8" font-family="var(--font-sans)" font-size="9.2">Optional / Rec.</text></g><g class="wire-hit net-item" data-net="rgb"><rect x="322" y="413" width="44" height="18" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/><path d="M 322 422 L 329 422 L 332 417 L 338 427 L 344 417 L 350 427 L 356 417 L 359 422 L 366 422" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="344" y="409" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="8.8" font-weight="700">220–330Ω</text></g><g class="wire-hit net-item" data-net="rgb"><rect x="322" y="453" width="44" height="18" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/><path d="M 322 462 L 329 462 L 332 457 L 338 467 L 344 457 L 350 467 L 356 457 L 359 462 L 366 462" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="344" y="449" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="8.8" font-weight="700">220–330Ω</text></g><g class="wire-hit net-item" data-net="rgb"><rect x="322" y="493" width="44" height="18" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/><path d="M 322 502 L 329 502 L 332 497 L 338 507 L 344 497 L 350 507 L 356 497 L 359 502 L 366 502" fill="none" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="344" y="489" fill="#94a3b8" text-anchor="middle" font-family="var(--font-mono)" font-size="8.8" font-weight="700">220–330Ω</text></g><text x="344" y="530" fill="#94a3b8" text-anchor="middle" font-family="var(--font-sans)" font-size="8.5">If no SMD resistors</text></g>
-            <g id="layerPinsAndLabels"><text x="511" y="226" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 5</text><g class="wire-hit net-item" data-net="dht"><circle cx="500" cy="222" r="5.5" fill="#0b1220" stroke="#f97316" stroke-width="2.2"/><circle cx="500" cy="222" r="10" fill="transparent"/></g><text x="511" y="268" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 6</text><g class="wire-hit net-item" data-net="rgb"><circle cx="500" cy="264" r="5.5" fill="#0b1220" stroke="#ef4444" stroke-width="2.2"/><circle cx="500" cy="264" r="10" fill="transparent"/></g><text x="511" y="310" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 7</text><g class="wire-hit net-item" data-net="rgb"><circle cx="500" cy="306" r="5.5" fill="#0b1220" stroke="#22c55e" stroke-width="2.2"/><circle cx="500" cy="306" r="10" fill="transparent"/></g><text x="511" y="352" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 8</text><g class="wire-hit net-item" data-net="nc"><circle cx="500" cy="348" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="500" cy="348" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><circle cx="482" cy="348" r="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.3"/><path d="M 479 345 L 485 351 M 485 345 L 479 351" stroke="#fcd34d" stroke-width="1.6" stroke-linecap="round"/><rect x="378" y="339" width="92" height="18" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1"/><text x="424" y="351.5" fill="#fcd34d" text-anchor="middle" font-family="var(--font-mono)" font-size="7.8" font-weight="700">Strapping / Blue LED</text></g><text x="511" y="394" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 9</text><g class="wire-hit net-item" data-net="nc"><circle cx="500" cy="390" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="500" cy="390" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><circle cx="482" cy="390" r="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.3"/><path d="M 479 387 L 485 393 M 485 387 L 479 393" stroke="#fcd34d" stroke-width="1.6" stroke-linecap="round"/><rect x="378" y="381" width="92" height="18" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1"/><text x="424" y="393.5" fill="#fcd34d" text-anchor="middle" font-family="var(--font-mono)" font-size="7.8" font-weight="700">BOOT Strapping</text></g><text x="511" y="436" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 10</text><g class="wire-hit net-item" data-net="rgb"><circle cx="500" cy="432" r="5.5" fill="#0b1220" stroke="#3b82f6" stroke-width="2.2"/><circle cx="500" cy="432" r="10" fill="transparent"/></g><text x="511" y="478" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 20</text><g class="wire-hit net-item" data-net="nc"><circle cx="500" cy="474" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="500" cy="474" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><line x1="494" y1="474" x2="472" y2="474" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/><text x="467" y="477.5" fill="#64748b" text-anchor="end" font-family="var(--font-mono)" font-size="8.5">NC (RX)</text></g><text x="511" y="520" fill="#e2e8f0" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 21</text><g class="wire-hit net-item" data-net="nc"><circle cx="500" cy="516" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="500" cy="516" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><line x1="494" y1="516" x2="472" y2="516" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/><text x="467" y="519.5" fill="#64748b" text-anchor="end" font-family="var(--font-mono)" font-size="8.5">NC (TX)</text></g><text x="689" y="226" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">5V</text><g class="wire-hit net-item" data-net="nc"><circle cx="700" cy="222" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="700" cy="222" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><line x1="706" y1="222" x2="724" y2="222" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/><text x="729" y="225.5" fill="#f59e0b" font-family="var(--font-mono)" font-size="8.2">5V USB — Do NOT wire to DHT22</text></g><text x="689" y="268" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GND</text><g class="wire-hit net-item" data-net="power"><circle cx="700" cy="264" r="5.5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/><circle cx="700" cy="264" r="10" fill="transparent"/></g><text x="689" y="310" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">3V3</text><g class="wire-hit net-item" data-net="power"><circle cx="700" cy="306" r="5.5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/><circle cx="700" cy="306" r="10" fill="transparent"/></g><text x="689" y="352" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 4</text><g class="wire-hit net-item" data-net="oled"><circle cx="700" cy="348" r="5.5" fill="#0b1220" stroke="#eab308" stroke-width="2.2"/><circle cx="700" cy="348" r="10" fill="transparent"/></g><text x="689" y="394" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 3</text><g class="wire-hit net-item" data-net="oled"><circle cx="700" cy="390" r="5.5" fill="#0b1220" stroke="#06b6d4" stroke-width="2.2"/><circle cx="700" cy="390" r="10" fill="transparent"/></g><text x="689" y="436" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 2</text><g class="wire-hit net-item" data-net="nc"><circle cx="700" cy="432" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="700" cy="432" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><circle cx="718" cy="432" r="7" fill="#451a03" stroke="#f59e0b" stroke-width="1.3"/><path d="M 715 429 L 721 435 M 721 429 L 715 435" stroke="#fcd34d" stroke-width="1.6" stroke-linecap="round"/><rect x="730" y="423" width="66" height="18" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1"/><text x="763" y="435.5" fill="#fcd34d" text-anchor="middle" font-family="var(--font-mono)" font-size="7.8" font-weight="700">Strapping</text></g><text x="689" y="478" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 1</text><g class="wire-hit net-item" data-net="nc"><circle cx="700" cy="474" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="700" cy="474" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><line x1="706" y1="474" x2="724" y2="474" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/><text x="729" y="477.5" fill="#64748b" font-family="var(--font-mono)" font-size="8.2">unused / spare</text></g><text x="689" y="520" fill="#e2e8f0" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" font-weight="700">GPIO 0</text><g class="wire-hit net-item" data-net="nc"><circle cx="700" cy="516" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/><circle cx="700" cy="516" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="nc"><line x1="706" y1="516" x2="724" y2="516" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/><text x="729" y="519.5" fill="#64748b" font-family="var(--font-mono)" font-size="8.2">unused / spare</text></g><g class="wire-hit net-item" data-net="power"><circle cx="288" cy="184" r="5.5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/><circle cx="288" cy="184" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="dht"><circle cx="288" cy="222" r="5.5" fill="#0b1220" stroke="#f97316" stroke-width="2.2"/><circle cx="288" cy="222" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="power"><circle cx="288" cy="260" r="5.5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/><circle cx="288" cy="260" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="rgb"><circle cx="288" cy="422" r="5.5" fill="#0b1220" stroke="#ef4444" stroke-width="2.2"/><circle cx="288" cy="422" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="rgb"><circle cx="288" cy="462" r="5.5" fill="#0b1220" stroke="#22c55e" stroke-width="2.2"/><circle cx="288" cy="462" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="rgb"><circle cx="288" cy="502" r="5.5" fill="#0b1220" stroke="#3b82f6" stroke-width="2.2"/><circle cx="288" cy="502" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="power"><circle cx="288" cy="542" r="5.5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/><circle cx="288" cy="542" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="power"><circle cx="904" cy="264" r="5.5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/><circle cx="904" cy="264" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="power"><circle cx="904" cy="306" r="5.5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/><circle cx="904" cy="306" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="oled"><circle cx="904" cy="348" r="5.5" fill="#0b1220" stroke="#eab308" stroke-width="2.2"/><circle cx="904" cy="348" r="10" fill="transparent"/></g><g class="wire-hit net-item" data-net="oled"><circle cx="904" cy="390" r="5.5" fill="#0b1220" stroke="#06b6d4" stroke-width="2.2"/><circle cx="904" cy="390" r="10" fill="transparent"/></g></g>
-          </svg>
+<svg id="schematic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 820" width="1240" height="820" role="img" aria-label="ESP32-C3 Super Mini Environment Monitor Wiring Diagram with parallel SSD1306 OLED and BMP280 on GPIO 3 and GPIO 4">
+  <defs>
+    <pattern id="gridMinor" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#132036" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="url(#gridMinor)"/>
+      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1d3152" stroke-width="1.1"/>
+    </pattern>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <!-- Background & border -->
+  <g id="layerBg">
+    <rect width="1240" height="820" fill="#0b1220"/>
+    <rect width="1240" height="820" fill="url(#gridMajor)"/>
+    <rect x="16" y="16" width="1208" height="788" rx="10" fill="none" stroke="#1d3152" stroke-width="1.5"/>
+    <text x="38" y="42" fill="#e2e8f0" class="sans" font-size="14" font-weight="700">ESP32-C3 Super Mini — Parallel I2C Wiring Diagram (OLED 0x3C + BMP280 0x76)</text>
+    <text x="38" y="59" fill="#94a3b8" class="sans" font-size="10">Shared 400 kHz I2C bus on non-strapping GPIO 3 (SDA) &amp; GPIO 4 (SCL) with soldered Y-splices · DHT22 on GPIO 5 · RGB LED on GPIO 6/7/10</text>
+    <text x="1202" y="776" fill="#e2e8f0" text-anchor="end" class="mono" font-size="10.5" font-weight="700">ESP32-C3 SUPER MINI · esp32-c3-bed-01</text>
+    <text x="1202" y="791" fill="#94a3b8" text-anchor="end" class="sans" font-size="9.2">REV 3.0 · OLED 0x3C + BMP280 0x76 (PARALLEL I2C) · 3.3V LOGIC ONLY</text>
+  </g>
+
+  <!-- Power rails: +3.3V top (y=96), GND bottom (y=728) -->
+  <g id="layerPowerRails">
+    <!-- +3.3V Bus Rail -->
+    <path d="M 46 96 L 1188 96" fill="none" stroke="#f43f5e" stroke-width="3.4" stroke-linecap="round"/>
+    <rect x="46" y="70" width="190" height="20" rx="5" fill="#0b1220" stroke="#f43f5e" stroke-width="1.3"/>
+    <text x="141" y="84" fill="#f43f5e" text-anchor="middle" class="mono" font-size="10" font-weight="700">+3.3V BUS RAIL (3.3V ONLY)</text>
+
+    <!-- GND Bus Rail -->
+    <path d="M 46 728 L 1188 728" fill="none" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round"/>
+    <rect x="46" y="736" width="142" height="20" rx="5" fill="#0b1220" stroke="#94a3b8" stroke-width="1.3"/>
+    <text x="117" y="750" fill="#94a3b8" text-anchor="middle" class="mono" font-size="10" font-weight="700">GND BUS RAIL (0V)</text>
+
+    <!-- DHT22 +3.3V & GND -->
+    <path d="M 272 204 L 320 204 L 320 96" fill="none" stroke="#f43f5e" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="320" cy="96" r="4.2" fill="#f43f5e"/>
+    <path d="M 272 280 L 292 280 L 292 350 L 46 350 L 46 728" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="46" cy="728" r="4.2" fill="#94a3b8"/>
+
+    <!-- RGB LED GND -->
+    <path d="M 272 588 L 302 588 L 302 728" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="302" cy="728" r="4.2" fill="#94a3b8"/>
+
+    <!-- ESP32-C3 3V3 -> +3.3V Rail (straight up inside gap) -->
+    <path d="M 672 326 L 732 326 L 732 96" fill="none" stroke="#f43f5e" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="732" cy="96" r="4.5" fill="#f43f5e"/>
+
+    <!-- ESP32-C3 GND -> GND Rail (routes cleanly via x=712 down to y=728) -->
+    <path d="M 672 284 L 712 284 L 712 728" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="712" cy="728" r="4.5" fill="#94a3b8"/>
+
+    <!-- 3V3 Y-splice distribution bus on right (x=1174 down for BMP280 VCC & CSB) -->
+    <path d="M 1174 96 L 1174 630 L 1144 630" fill="none" stroke="#f43f5e" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="1174" cy="96" r="4.5" fill="#f43f5e"/>
+    <!-- 3V3 branch to OLED VCC (via x=1144 -> wait, route cleanly on left at x=888!) -->
+    <!-- OLED VCC (left side) -> +3.3V rail -->
+    <path d="M 920 226 L 892 226 L 892 96" fill="none" stroke="#f43f5e" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="892" cy="96" r="4.5" fill="#f43f5e"/>
+
+    <!-- BMP280 VCC (right tap) & CSB (right tap) from 3V3 bus x=1174 -->
+    <path d="M 1144 504 L 1174 504" fill="none" stroke="#f43f5e" stroke-width="2.6"/>
+    <circle cx="1174" cy="504" r="5" fill="#f43f5e" stroke="#0b1220" stroke-width="1.5"/>
+
+    <!-- GND Y-splice distribution: OLED GND (right side) -> bottom rail -->
+    <path d="M 1144 198 L 1156 198 L 1156 728" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="1156" cy="728" r="4.5" fill="#94a3b8"/>
+    <!-- BMP280 GND (right tap) & SDO (right tap) into GND drop x=1156 -->
+    <path d="M 1144 534 L 1156 534" fill="none" stroke="#94a3b8" stroke-width="2.6"/>
+    <circle cx="1156" cy="534" r="5" fill="#94a3b8" stroke="#0b1220" stroke-width="1.5"/>
+    <path d="M 1144 666 L 1156 666" fill="none" stroke="#94a3b8" stroke-width="2.6"/>
+    <circle cx="1156" cy="666" r="5" fill="#94a3b8" stroke="#0b1220" stroke-width="1.5"/>
+  </g>
+
+  <!-- Signal wires + Clean Y-Splices -->
+  <g id="layerSignalWires">
+    <!-- DHT22 DAT -> GPIO 5 -->
+    <path d="M 272 242 L 472 242" fill="none" stroke="#f97316" stroke-width="3"/>
+
+    <!-- RGB LED R/G/B -> GPIO 6, 7, 10 -->
+    <path d="M 272 468 L 424 468 L 424 284 L 472 284" fill="none" stroke="#ef4444" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M 272 508 L 402 508 L 402 326 L 472 326" fill="none" stroke="#22c55e" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M 272 548 L 380 548 L 380 452 L 472 452" fill="none" stroke="#3b82f6" stroke-width="2.8" stroke-linejoin="round"/>
+
+    <!-- GPIO 4 (SCL) -> Soldered Y-Splice at (816, 368) -> OLED SCL (264) & BMP280 SCL (558) -->
+    <path d="M 672 368 L 816 368" fill="none" stroke="#eab308" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 816 368 L 816 264 L 920 264" fill="none" stroke="#eab308" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M 816 368 L 816 558 L 920 558" fill="none" stroke="#eab308" stroke-width="3" stroke-linejoin="round"/>
+    <!-- SCL Y-Splice Solder Dot -->
+    <circle cx="816" cy="368" r="8" fill="#eab308" opacity="0.24"/>
+    <circle cx="816" cy="368" r="5.5" fill="#eab308" stroke="#0b1220" stroke-width="1.8"/>
+
+    <!-- GPIO 3 (SDA) -> Soldered Y-Splice at (848, 410) -> OLED SDA (302) & BMP280 SDA (594) -->
+    <path d="M 672 410 L 848 410" fill="none" stroke="#06b6d4" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 848 410 L 848 302 L 920 302" fill="none" stroke="#06b6d4" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M 848 410 L 848 594 L 920 594" fill="none" stroke="#06b6d4" stroke-width="3" stroke-linejoin="round"/>
+    <!-- SDA Y-Splice Solder Dot -->
+    <circle cx="848" cy="410" r="8" fill="#06b6d4" opacity="0.24"/>
+    <circle cx="848" cy="410" r="5.5" fill="#06b6d4" stroke="#0b1220" stroke-width="1.8"/>
+
+    <!-- Y-Splice Labels -->
+    <rect x="742" y="340" width="66" height="16" rx="4" fill="#0b1220" stroke="#eab308" stroke-width="1"/>
+    <text x="775" y="351.5" fill="#fde047" text-anchor="middle" class="mono" font-size="7.6" font-weight="700">SCL Y-SPLICE</text>
+
+    <rect x="858" y="402" width="72" height="16" rx="4" fill="#0b1220" stroke="#06b6d4" stroke-width="1"/>
+    <text x="894" y="413.5" fill="#67e8f9" text-anchor="middle" class="mono" font-size="7.6" font-weight="700">SDA Y-SPLICE</text>
+  </g>
+
+  <!-- Resistors -->
+  <g id="layerResistors">
+    <!-- Optional DHT22 pull-up -->
+    <path d="M 352 96 L 352 242" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    <circle cx="352" cy="96" r="4" fill="#f43f5e"/>
+    <circle cx="352" cy="242" r="4" fill="#f97316"/>
+    <rect x="342" y="146" width="20" height="44" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/>
+    <path d="M 352 146 L 352 153 L 346 156 L 358 162 L 346 168 L 358 174 L 346 180 L 352 183 L 352 190" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="366" y="165" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">4.7k–10kΩ</text>
+    <text x="366" y="178" fill="#94a3b8" class="sans" font-size="8.8">Optional / Rec.</text>
+
+    <!-- RGB LED series resistors -->
+    <rect x="304" y="459" width="44" height="18" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/>
+    <path d="M 304 468 L 311 468 L 314 463 L 320 473 L 326 463 L 332 473 L 338 463 L 341 468 L 348 468" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="326" y="455" fill="#94a3b8" text-anchor="middle" class="mono" font-size="8.5" font-weight="700">220–330Ω</text>
+
+    <rect x="304" y="499" width="44" height="18" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/>
+    <path d="M 304 508 L 311 508 L 314 503 L 320 513 L 326 503 L 332 513 L 338 503 L 341 508 L 348 508" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="326" y="495" fill="#94a3b8" text-anchor="middle" class="mono" font-size="8.5" font-weight="700">220–330Ω</text>
+
+    <rect x="304" y="539" width="44" height="18" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/>
+    <path d="M 304 548 L 311 548 L 314 543 L 320 553 L 326 543 L 332 553 L 338 543 L 341 548 L 348 548" fill="none" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="326" y="535" fill="#94a3b8" text-anchor="middle" class="mono" font-size="8.5" font-weight="700">220–330Ω</text>
+    <text x="326" y="576" fill="#94a3b8" text-anchor="middle" class="sans" font-size="8.3">If no SMD resistors</text>
+  </g>
+
+  <!-- Components -->
+  <g id="layerComponents">
+    <!-- ESP32-C3 Super Mini -->
+    <rect x="472" y="182" width="200" height="400" rx="14" fill="#131e33" stroke="#475569" stroke-width="2.4"/>
+    <rect x="540" y="168" width="64" height="28" rx="6" fill="#94a3b8" stroke="#475569" stroke-width="1.6"/>
+    <rect x="548" y="174" width="48" height="10" rx="3" fill="#1e293b"/>
+    <text x="572" y="211" fill="#cbd5e1" text-anchor="middle" class="mono" font-size="9" font-weight="700">USB-C</text>
+    <rect x="502" y="200" width="28" height="16" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+    <circle cx="516" cy="208" r="4" fill="#334155"/>
+    <text x="516" y="226" fill="#94a3b8" text-anchor="middle" class="mono" font-size="8">RST</text>
+    <rect x="614" y="200" width="28" height="16" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+    <circle cx="628" cy="208" r="4" fill="#334155"/>
+    <text x="628" y="226" fill="#94a3b8" text-anchor="middle" class="mono" font-size="8">BOOT</text>
+    <rect x="528" y="310" width="88" height="112" rx="6" fill="#293548" stroke="#64748b" stroke-width="1.6"/>
+    <text x="572" y="360" fill="#e2e8f0" text-anchor="middle" class="mono" font-size="12" font-weight="700">ESP32-C3</text>
+    <text x="572" y="376" fill="#94a3b8" text-anchor="middle" class="mono" font-size="9">SUPER MINI</text>
+    <circle cx="546" cy="452" r="4" fill="#ef4444"/>
+    <text x="546" y="465" fill="#fca5a5" text-anchor="middle" class="mono" font-size="7.5">PWR</text>
+    <circle cx="598" cy="452" r="4" fill="#3b82f6"/>
+    <text x="598" y="465" fill="#93c5fd" text-anchor="middle" class="mono" font-size="7.5">G8 LED</text>
+    <rect x="528" y="522" width="88" height="42" rx="4" fill="#78350f" stroke="#d97706" stroke-width="1.2"/>
+    <path d="M 540 554 L 540 532 L 556 532 L 556 552 L 572 552 L 572 532 L 588 532 L 588 552 L 604 552 L 604 532" fill="none" stroke="#fbbf24" stroke-width="2"/>
+    <text x="572" y="576" fill="#fcd34d" text-anchor="middle" class="mono" font-size="7.4" font-weight="700">2.4 GHz ANTENNA</text>
+    <text x="572" y="604" fill="#94a3b8" text-anchor="middle" class="sans" font-size="9.5">Front (component) view, USB-C at top</text>
+    <text x="572" y="618" fill="#64748b" text-anchor="middle" class="sans" font-size="8.8">Verify silkscreen labels on your PCB revision.</text>
+
+    <!-- DHT22 (3-Pin) -->
+    <rect x="76" y="178" width="196" height="138" rx="10" fill="#111c30" stroke="#334155" stroke-width="2"/>
+    <text x="90" y="198" fill="#e2e8f0" class="sans" font-size="11.5" font-weight="700">DHT22</text>
+    <rect x="134" y="185" width="60" height="16" rx="4" fill="rgba(244,63,94,0.16)" stroke="#f43f5e" stroke-width="1"/>
+    <text x="164" y="196.5" fill="#f43f5e" text-anchor="middle" class="mono" font-size="8" font-weight="700">3.3V ONLY</text>
+    <rect x="90" y="210" width="78" height="74" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/>
+    <g fill="#cbd5e1">
+      <rect x="98" y="220" width="11" height="7" rx="1.5"/><rect x="114" y="220" width="11" height="7" rx="1.5"/><rect x="130" y="220" width="11" height="7" rx="1.5"/><rect x="146" y="220" width="11" height="7" rx="1.5"/>
+      <rect x="98" y="232" width="11" height="7" rx="1.5"/><rect x="114" y="232" width="11" height="7" rx="1.5"/><rect x="130" y="232" width="11" height="7" rx="1.5"/><rect x="146" y="232" width="11" height="7" rx="1.5"/>
+      <rect x="98" y="244" width="11" height="7" rx="1.5"/><rect x="114" y="244" width="11" height="7" rx="1.5"/><rect x="130" y="244" width="11" height="7" rx="1.5"/><rect x="146" y="244" width="11" height="7" rx="1.5"/>
+      <rect x="98" y="256" width="11" height="7" rx="1.5"/><rect x="114" y="256" width="11" height="7" rx="1.5"/><rect x="130" y="256" width="11" height="7" rx="1.5"/><rect x="146" y="256" width="11" height="7" rx="1.5"/>
+      <rect x="98" y="268" width="11" height="7" rx="1.5"/><rect x="114" y="268" width="11" height="7" rx="1.5"/><rect x="130" y="268" width="11" height="7" rx="1.5"/><rect x="146" y="268" width="11" height="7" rx="1.5"/>
+    </g>
+    <text x="90" y="302" fill="#94a3b8" class="mono" font-size="8">Primary Temp / Humidity</text>
+    <text x="262" y="208" fill="#f43f5e" text-anchor="end" class="mono" font-size="9.5" font-weight="700">+ (VCC)</text>
+    <text x="262" y="246" fill="#f97316" text-anchor="end" class="mono" font-size="9.5" font-weight="700">OUT (DAT)</text>
+    <text x="262" y="284" fill="#94a3b8" text-anchor="end" class="mono" font-size="9.5" font-weight="700">- (GND)</text>
+    <text x="76" y="331" fill="#94a3b8" class="sans" font-size="8.4">Pin order varies by breakout PCB — follow printed labels.</text>
+
+    <!-- 4-Pin RGB LED -->
+    <rect x="76" y="438" width="196" height="170" rx="10" fill="#111c30" stroke="#334155" stroke-width="2"/>
+    <text x="90" y="458" fill="#e2e8f0" class="sans" font-size="12" font-weight="700">4-Pin RGB LED</text>
+    <circle cx="132" cy="520" r="30" fill="rgba(255,255,255,0.08)" stroke="#94a3b8" stroke-width="1.6"/>
+    <circle cx="121" cy="528" r="8" fill="#ef4444" opacity="0.9"/>
+    <circle cx="132" cy="509" r="8" fill="#22c55e" opacity="0.9"/>
+    <circle cx="143" cy="528" r="8" fill="#3b82f6" opacity="0.9"/>
+    <path d="M 114 506 A 22 22 0 0 1 128 497" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.45" stroke-linecap="round"/>
+    <text x="90" y="572" fill="#22c55e" class="mono" font-size="8.4" font-weight="700">Solid GREEN = Internet OK</text>
+    <text x="90" y="585" fill="#ef4444" class="mono" font-size="8.4" font-weight="700">Blinking RED = Offline</text>
+    <text x="262" y="472" fill="#ef4444" text-anchor="end" class="mono" font-size="10" font-weight="700">R</text>
+    <text x="262" y="512" fill="#22c55e" text-anchor="end" class="mono" font-size="10" font-weight="700">G</text>
+    <text x="262" y="552" fill="#3b82f6" text-anchor="end" class="mono" font-size="10" font-weight="700">B</text>
+    <text x="262" y="592" fill="#94a3b8" text-anchor="end" class="mono" font-size="10" font-weight="700">- (GND)</text>
+
+    <!-- 0.96" I2C OLED (SSD1306, 0x3C) -->
+    <rect x="920" y="130" width="224" height="222" rx="10" fill="#102850" stroke="#2563eb" stroke-width="2.2"/>
+    <circle cx="934" cy="144" r="6" fill="#0b1220" stroke="#eab308" stroke-width="2"/>
+    <circle cx="1130" cy="144" r="6" fill="#0b1220" stroke="#eab308" stroke-width="2"/>
+    <circle cx="934" cy="338" r="6" fill="#0b1220" stroke="#eab308" stroke-width="2"/>
+    <circle cx="1130" cy="338" r="6" fill="#0b1220" stroke="#eab308" stroke-width="2"/>
+    <text x="1032" y="152" fill="#dbeafe" text-anchor="middle" class="sans" font-size="10.5" font-weight="700">0.96" I2C OLED (BLUE)</text>
+    <!-- Mock screen (narrowed on right so GND label is completely clear) -->
+    <rect x="966" y="180" width="136" height="104" rx="6" fill="#020617" stroke="#3b82f6" stroke-width="1.5"/>
+    <rect x="970" y="184" width="128" height="96" rx="5" fill="none" stroke="#38bdf8" stroke-width="1.1"/>
+    <line x1="978" y1="232" x2="1024" y2="232" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2"/>
+    <line x1="1044" y1="232" x2="1090" y2="232" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2"/>
+    <polygon points="1034,228 1038,232 1034,236 1030,232" fill="none" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="984" y="218" fill="#38bdf8" class="mono" font-size="21" font-weight="700">28°C</text>
+    <text x="984" y="264" fill="#38bdf8" class="mono" font-size="18" font-weight="700">63.1%</text>
+    <circle cx="1077" cy="210" r="10" fill="none" stroke="#1d4ed8" stroke-width="2.1"/>
+    <path d="M 1069 216 A 10 10 0 0 1 1083 201" fill="none" stroke="#38bdf8" stroke-width="2.1"/>
+    <line x1="1077" y1="210" x2="1083" y2="203" stroke="#38bdf8" stroke-width="1.4"/>
+    <circle cx="1077" cy="256" r="10" fill="none" stroke="#1d4ed8" stroke-width="2.1"/>
+    <path d="M 1069 262 A 10 10 0 0 1 1085 249" fill="none" stroke="#38bdf8" stroke-width="2.1"/>
+    <line x1="1077" y1="256" x2="1084" y2="250" stroke="#38bdf8" stroke-width="1.4"/>
+    <!-- OLED Badge -->
+    <rect x="944" y="318" width="176" height="22" rx="5" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1"/>
+    <text x="1032" y="333" fill="#bae6fd" text-anchor="middle" class="mono" font-size="8.4" font-weight="700">SSD1306 · Addr: 0x3C · 400 kHz</text>
+    <!-- OLED Pin labels -->
+    <text x="1134" y="202" fill="#94a3b8" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GND</text>
+    <text x="930" y="230" fill="#f43f5e" text-anchor="start" class="mono" font-size="9.5" font-weight="700">VCC</text>
+    <text x="930" y="268" fill="#eab308" text-anchor="start" class="mono" font-size="9.5" font-weight="700">SCL</text>
+    <text x="930" y="306" fill="#06b6d4" text-anchor="start" class="mono" font-size="9.5" font-weight="700">SDA</text>
+
+    <!-- BMP280 (6-Pin, I2C Mode, 0x76) -->
+    <rect x="920" y="432" width="224" height="256" rx="10" fill="#2e1065" stroke="#a855f7" stroke-width="2.2"/>
+    <circle cx="934" cy="446" r="6" fill="#0b1220" stroke="#e9d5ff" stroke-width="1.8"/>
+    <circle cx="1130" cy="446" r="6" fill="#0b1220" stroke="#e9d5ff" stroke-width="1.8"/>
+    <text x="1032" y="454" fill="#f3e8ff" text-anchor="middle" class="sans" font-size="11" font-weight="700">BMP280 (6-Pin Module)</text>
+    <rect x="944" y="468" width="176" height="19" rx="4" fill="rgba(168,85,247,0.22)" stroke="#c084fc" stroke-width="1"/>
+    <text x="1032" y="481" fill="#e9d5ff" text-anchor="middle" class="mono" font-size="8.6" font-weight="700">Addr: 0x76 · 3.3V I2C MODE</text>
+    <!-- BMP280 chip graphic -->
+    <rect x="1008" y="514" width="48" height="48" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="1.6"/>
+    <circle cx="1020" cy="526" r="3.5" fill="#1e293b"/>
+    <text x="1032" y="544" fill="#0f172a" text-anchor="middle" class="mono" font-size="7.5" font-weight="700">BMP</text>
+    <text x="1032" y="554" fill="#0f172a" text-anchor="middle" class="mono" font-size="7.5" font-weight="700">280</text>
+    <text x="1032" y="582" fill="#d8b4fe" text-anchor="middle" class="sans" font-size="8.8">Barometric Pressure (QFE/QNH)</text>
+    <text x="1032" y="595" fill="#c4b5fd" text-anchor="middle" class="sans" font-size="8.4">+ Secondary Temp Comparison</text>
+    <!-- BMP280 Pin labels (logical I2C order) -->
+    <text x="1134" y="508" fill="#f43f5e" text-anchor="end" class="mono" font-size="9.5" font-weight="700">VCC</text>
+    <text x="1134" y="538" fill="#94a3b8" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GND</text>
+    <text x="930" y="562" fill="#eab308" text-anchor="start" class="mono" font-size="9.5" font-weight="700">SCL</text>
+    <text x="930" y="598" fill="#06b6d4" text-anchor="start" class="mono" font-size="9.5" font-weight="700">SDA</text>
+    <text x="1134" y="634" fill="#f43f5e" text-anchor="end" class="mono" font-size="9.5" font-weight="700">CSB</text>
+    <text x="1096" y="634" fill="#fda4af" text-anchor="end" class="sans" font-size="8">(locks I2C mode)</text>
+    <text x="1134" y="670" fill="#94a3b8" text-anchor="end" class="mono" font-size="9.5" font-weight="700">SDO</text>
+    <text x="1096" y="670" fill="#cbd5e1" text-anchor="end" class="sans" font-size="8">(sets addr 0x76)</text>
+    <text x="1032" y="704" fill="#94a3b8" text-anchor="middle" class="sans" font-size="8">Logical pin order — follow PCB silkscreen.</text>
+  </g>
+
+  <!-- Pins & Labels on ESP32-C3 -->
+  <g id="layerPinsAndLabels">
+    <!-- Left Pins -->
+    <text x="483" y="246" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 5</text>
+    <circle cx="472" cy="242" r="5.5" fill="#0b1220" stroke="#f97316" stroke-width="2.2"/>
+
+    <text x="483" y="288" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 6</text>
+    <circle cx="472" cy="284" r="5.5" fill="#0b1220" stroke="#ef4444" stroke-width="2.2"/>
+
+    <text x="483" y="330" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 7</text>
+    <circle cx="472" cy="326" r="5.5" fill="#0b1220" stroke="#22c55e" stroke-width="2.2"/>
+
+    <text x="483" y="372" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 8</text>
+    <circle cx="472" cy="368" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <circle cx="454" cy="368" r="6.5" fill="#451a03" stroke="#f59e0b" stroke-width="1.3"/>
+    <path d="M 451 365 L 457 371 M 457 365 L 451 371" stroke="#fcd34d" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="352" y="359" width="90" height="18" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="397" y="371.5" fill="#fcd34d" text-anchor="middle" class="mono" font-size="7.5" font-weight="700">Strapping / LED</text>
+
+    <text x="483" y="414" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 9</text>
+    <circle cx="472" cy="410" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <circle cx="454" cy="410" r="6.5" fill="#451a03" stroke="#f59e0b" stroke-width="1.3"/>
+    <path d="M 451 407 L 457 413 M 457 407 L 451 413" stroke="#fcd34d" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="352" y="401" width="90" height="18" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="397" y="413.5" fill="#fcd34d" text-anchor="middle" class="mono" font-size="7.5" font-weight="700">BOOT Strapping</text>
+
+    <text x="483" y="456" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 10</text>
+    <circle cx="472" cy="452" r="5.5" fill="#0b1220" stroke="#3b82f6" stroke-width="2.2"/>
+
+    <text x="483" y="498" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 20</text>
+    <circle cx="472" cy="494" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <line x1="466" y1="494" x2="444" y2="494" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="441" y="497.5" fill="#64748b" text-anchor="end" class="mono" font-size="8">RX NC</text>
+
+    <text x="483" y="540" fill="#e2e8f0" class="mono" font-size="9.5" font-weight="700">GPIO 21</text>
+    <circle cx="472" cy="536" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <line x1="466" y1="536" x2="444" y2="536" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="441" y="539.5" fill="#64748b" text-anchor="end" class="mono" font-size="8">TX NC</text>
+
+    <!-- Right Pins -->
+    <text x="661" y="246" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">5V</text>
+    <circle cx="672" cy="242" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <line x1="678" y1="242" x2="700" y2="242" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="740" y="245.5" fill="#f59e0b" class="mono" font-size="8">5V USB — Do NOT wire sensors</text>
+
+    <text x="661" y="288" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GND</text>
+    <circle cx="672" cy="284" r="5.5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+
+    <text x="661" y="330" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">3V3</text>
+    <circle cx="672" cy="326" r="5.5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/>
+
+    <text x="661" y="372" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GPIO 4</text>
+    <circle cx="672" cy="368" r="5.5" fill="#0b1220" stroke="#eab308" stroke-width="2.2"/>
+
+    <text x="661" y="414" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GPIO 3</text>
+    <circle cx="672" cy="410" r="5.5" fill="#0b1220" stroke="#06b6d4" stroke-width="2.2"/>
+
+    <text x="661" y="456" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GPIO 2</text>
+    <circle cx="672" cy="452" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <circle cx="690" cy="452" r="6.5" fill="#451a03" stroke="#f59e0b" stroke-width="1.3"/>
+    <path d="M 687 449 L 693 455 M 693 449 L 687 455" stroke="#fcd34d" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="720" y="443" width="66" height="18" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="753" y="455.5" fill="#fcd34d" text-anchor="middle" class="mono" font-size="7.6" font-weight="700">Strapping</text>
+
+    <text x="661" y="498" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GPIO 1</text>
+    <circle cx="672" cy="494" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <line x1="678" y1="494" x2="700" y2="494" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="720" y="497.5" fill="#64748b" class="mono" font-size="8">unused / spare</text>
+
+    <text x="661" y="540" fill="#e2e8f0" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GPIO 0</text>
+    <circle cx="672" cy="536" r="5.5" fill="#0b1220" stroke="#64748b" stroke-width="2.2"/>
+    <line x1="678" y1="536" x2="700" y2="536" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="720" y="539.5" fill="#64748b" class="mono" font-size="8">unused / spare</text>
+
+    <!-- Terminal dots on peripherals -->
+    <circle cx="272" cy="204" r="5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/>
+    <circle cx="272" cy="242" r="5" fill="#0b1220" stroke="#f97316" stroke-width="2.2"/>
+    <circle cx="272" cy="280" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+
+    <circle cx="272" cy="468" r="5" fill="#0b1220" stroke="#ef4444" stroke-width="2.2"/>
+    <circle cx="272" cy="508" r="5" fill="#0b1220" stroke="#22c55e" stroke-width="2.2"/>
+    <circle cx="272" cy="548" r="5" fill="#0b1220" stroke="#3b82f6" stroke-width="2.2"/>
+    <circle cx="272" cy="588" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+
+    <!-- OLED terminals -->
+    <circle cx="1144" cy="198" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+    <circle cx="920" cy="226" r="5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/>
+    <circle cx="920" cy="264" r="5" fill="#0b1220" stroke="#eab308" stroke-width="2.2"/>
+    <circle cx="920" cy="302" r="5" fill="#0b1220" stroke="#06b6d4" stroke-width="2.2"/>
+
+    <!-- BMP280 terminals -->
+    <circle cx="1144" cy="504" r="5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/>
+    <circle cx="1144" cy="534" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+    <circle cx="920" cy="558" r="5" fill="#0b1220" stroke="#eab308" stroke-width="2.2"/>
+    <circle cx="920" cy="594" r="5" fill="#0b1220" stroke="#06b6d4" stroke-width="2.2"/>
+    <circle cx="1144" cy="630" r="5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/>
+    <circle cx="1144" cy="666" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+  </g>
+
+  <!-- Bottom Legend (kept well left of x=840 so it never collides with title block) -->
+  <g id="layerLegend" transform="translate(38, 773)">
+    <line x1="0" y1="8" x2="18" y2="8" stroke="#06b6d4" stroke-width="3"/>
+    <circle cx="9" cy="8" r="3" fill="#06b6d4"/>
+    <text x="24" y="11.5" fill="#cbd5e1" class="sans" font-size="9">SDA (GPIO 3)</text>
+
+    <line x1="98" y1="8" x2="116" y2="8" stroke="#eab308" stroke-width="3"/>
+    <circle cx="107" cy="8" r="3" fill="#eab308"/>
+    <text x="122" y="11.5" fill="#cbd5e1" class="sans" font-size="9">SCL (GPIO 4)</text>
+
+    <line x1="196" y1="8" x2="214" y2="8" stroke="#f43f5e" stroke-width="3"/>
+    <circle cx="205" cy="8" r="3" fill="#f43f5e"/>
+    <text x="220" y="11.5" fill="#cbd5e1" class="sans" font-size="9">+3.3V (incl. CSB)</text>
+
+    <line x1="312" y1="8" x2="330" y2="8" stroke="#94a3b8" stroke-width="3"/>
+    <circle cx="321" cy="8" r="3" fill="#94a3b8"/>
+    <text x="336" y="11.5" fill="#cbd5e1" class="sans" font-size="9">GND (incl. SDO)</text>
+
+    <line x1="428" y1="8" x2="446" y2="8" stroke="#f97316" stroke-width="3"/>
+    <text x="452" y="11.5" fill="#cbd5e1" class="sans" font-size="9">DHT22 (GPIO 5)</text>
+
+    <circle cx="542" cy="8" r="5" fill="#eab308" opacity="0.28"/>
+    <circle cx="542" cy="8" r="3.2" fill="#eab308" stroke="#0b1220" stroke-width="1"/>
+    <text x="553" y="11.5" fill="#cbd5e1" class="sans" font-size="9">= Soldered Y-splice</text>
+  </g>
+</svg>
