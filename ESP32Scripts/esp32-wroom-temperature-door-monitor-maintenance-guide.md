@@ -1,6 +1,7 @@
 # Maintenance & Operations Guide: ESP32 Door Monitor & Network Watchdog
 
 * **Firmware Source:** [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino)
+* **General Reference:** [ESP32 and Raspberry Pi: Home Sensors and Modules Reference Guide](../ESP32%20and%20Raspberry%20Pi%20Home%20Sensors%20and%20Modules%20Reference%20Guide.md)
 * **Device ID:** `esp32-door-01` (guide template) / `esp32-hall-01` (`.ino` sketch)
 * **Device IP:** `http://YOUR_DEVICE_IP/`
 * **Hardware:** 38-Pin ESP32-WROOM-32

@@ -11,11 +11,16 @@ Both devices stream JSON events over LAN HTTP (with Bearer authentication) to a 
 | **Internet Temperature Monitor** (`esp32-c3-bed-01`) | ESP32-C3 Super Mini (single-core, Core 0) | DHT22 (open-drain), SSD1306 0.96" I2C OLED (anti-burn-in UI), RGB status LED | [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32Scripts/ESP32C3MiniInternetTemperatureMonitor.ino) | [Guide](ESP32Scripts/esp32-c3-mini-temperature-monitor-maintenance-guide.md) | [Circuit SVG](ESP32Scripts/esp32-c3-mini-temperature-monitor-circuit.svg) | [Pinout PNG](ESP32Scripts/esp32-c3-mini-temperature-monitor-pinout.png) |
 | **Internet Temperature & Door Monitor** (`esp32-hall-01` / `esp32-door-01`) | ESP32-WROOM-32 (38-pin DevKit, dual-core) | Magnetic reed switch, DHT22, TM1637 4-digit display, active buzzer | [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino) | [Guide](ESP32Scripts/esp32-wroom-temperature-door-monitor-maintenance-guide.md) | [Circuit SVG](ESP32Scripts/esp32-wroom-temperature-door-monitor-circuit.svg) | [Pinout JPG](ESP32Scripts/esp32-wroom-temperature-door-monitor-pinout.jpg) |
 
+## Reference Guides
+
+- [ESP32 and Raspberry Pi: Home Sensors and Modules Reference Guide](ESP32%20and%20Raspberry%20Pi%20Home%20Sensors%20and%20Modules%20Reference%20Guide.md) — covers ESP32 architecture and power modes, analog/digital signals, UART/I²C/SPI/I²S/1-Wire protocols, pin tables (ESP32 DevKit & Raspberry Pi 40-pin), common sensors/modules, Wi-Fi/ESP-NOW/Bluetooth, NTP, reset/crash codes, and troubleshooting.
+
 ## Repository Structure
 
 ```text
 HomeIOTScripts/
 ├── README.md
+├── ESP32 and Raspberry Pi Home Sensors and Modules Reference Guide.md
 └── ESP32Scripts/
     ├── ESP32C3MiniInternetTemperatureMonitor.ino
     ├── ESP32WROOMInternetTemperatureDoorMonitor.ino
