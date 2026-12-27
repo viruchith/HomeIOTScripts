@@ -1,13 +1,13 @@
 # Maintenance & Operations Guide: ESP32 Door Monitor & Network Watchdog
 
-* **Firmware Source:** [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino)
+* **Firmware Source:** [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino) (**`v1.3.3`**, ~2,014 lines)
 * **General Reference:** [ESP32 and Raspberry Pi: Home Sensors and Modules Reference Guide](../ESP32%20and%20Raspberry%20Pi%20Home%20Sensors%20and%20Modules%20Reference%20Guide.md)
 * **Device ID:** `esp32-door-01` (guide template) / `esp32-hall-01` (`.ino` sketch)
 * **Device IP:** `http://YOUR_DEVICE_IP/`
-* **Hardware:** 38-Pin ESP32-WROOM-32
+* **Hardware:** 38-Pin ESP32-WROOM-32 (`No FS 4MB (2MB APP x2)` partition scheme for OTA)
 * **Timezone:** IST (Asia/Kolkata, `IST-5:30`, no DST)
 * **Backend Logger:** Raspberry Pi 2B (DietPi) Rust `event-logger` (`POST /events`)
-* **Last Updated:** 2026-12-22
+* **Last Updated:** 2026-12-27
 
 ---
 
@@ -52,8 +52,8 @@
 │ Magnetic Switch  ├───►│  │ Core 1 Tasks │   │ Core 0 Tasks │  │
 │ (GPIO 32 / GND)  │    │  │ • doorTask   │   │ • netWatchdog│  │
 └──────────────────┘    │  │ • buzzerTask │   │ • telemetry  ├──┼──► POST /events (Bearer Token)
-┌──────────────────┐    │  │ • sensorTask │   │ • control    │  │    Raspberry Pi 2B (DietPi)
-│ DHT22 Sensor     ├───►│  │ • displayTask│   │   (HTTP/CLI) │  │    Rust event-logger
+┌──────────────────┐    │  │ • sensorTask │   │ • httpd (OTA)│  │    Raspberry Pi 2B (DietPi)
+│ DHT22 Sensor     ├───►│  │ • displayTask│   │ • control CLI│  │    Rust event-logger
 │ (GPIO 4)         │    │  └──────┬───────┘   └──────▲───────┘  │
 └──────────────────┘    │         │ Mutex-Protected  │          │
                         │         ▼  Global State    │          │
@@ -69,14 +69,19 @@
                          └───────────┘   └──────────────┘
 ```
 
-### Priority Arbitration
-1. **Buzzer Priority:** `Armed Breach Alarm` (180s max) > `Network Outage / Restore Synced Beep` > `Normal Door / CLI Chirps`.
-2. **Display Cycle:** Alternates **3s 12-hour IST clock** (blinking colon) → **3s DHT22 median temperature** (`--°C` on fault). During confirmed outage: blinks `Lost` with buzzer for 5s, then cycles time → temp → 1s `Lost` until immediate rebound (`conn` + buzzer for 5s).
-3. **Reliability Guards:**
-   * `esp_task_wdt` (30s hardware watchdog) resets the board if any task stalls.
-   * `btStop()` disables Bluetooth to save ~15–20 mA and heap RAM.
-   * Fixed-size `char[]` buffers and FreeRTOS queues prevent heap fragmentation.
-   * If the Pi is unreachable, the event queue drops the *oldest* event and increments `dropped_events`.
+### Priority Arbitration & `v1.3.3` Hardening
+1. **Buzzer Priority:** `Armed Breach Alarm` (180s max, re-checked under `g_state_mux` before clearing; `flushChirpQueue()` on breach; `delayChirpSliced()` ≤ 25 ms slices) > `Network Outage / Restore Synced Beep` (gated on `!isOtaInProgress()`) > `Normal Door / CLI Chirps`.
+2. **Display Cycle:** Alternates **3s 12-hour IST clock** (blinking colon, guarded by `isTimeSynced()` before `getLocalTime()`) → **3s DHT22 median temperature** (`--°C` on fault). TM1637 `writeRaw()`/`clear()` use dirty-checking. During confirmed outage: blinks `Lost` (`150/200 ms`) with buzzer for 5s, then cycles time → temp → 1s `Lost` until immediate rebound (`conn`, `1000/250 ms` + buzzer for 5s). Exact blink cadence comes from `net_phase_start_ms` and `isNetBlinkOn()`. During OTA: displays static `otA `.
+3. **Reliability, HTTP & OTA Guards:**
+   * **`esp_http_server` + OTA:** Runs in its own `httpd` task (Core 0, priority `2`, `8192 B` stack, `5 s` recv/send timeouts), keeping Core 1 dedicated to door, buzzer, sensor, and display tasks. `POST /update` (`ENABLE_OTA = 1`, `<Update.h>`, `4096 B` streaming buffer) performs constant-time Bearer auth before reading bytes or touching flash (`401`), rejects `multipart/*` (`415`), empty body (`400`), oversized firmware (`413`), busy/rebooting (`409`), and uploads > `90 s` (`408`).
+   * **Atomic OTA coordination:** `std::atomic<bool> g_ota_in_progress` and `portMAX_DELAY`-locked `tryBeginOta()` / `scheduleReboot()` commit reboot immediately after `Update.end(true)` succeeds (before `200 OK`) and block `arm`/`disarm`/`reboot` (`409` / `ota_in_progress`) during OTA. `sensorTask`, `telemetryTask`, and `netWatchdogTask` pause while `doorTask` and `buzzerTask` stay active in RAM.
+   * **Dual queues & poison protection:** `g_alert_queue` (16) has strict priority over `g_telem_queue` (32). `sensorTask` skips queuing `telemetry.env` when offline. Transport errors (`code < 0`) and `502`/`503`/`504`/`408`/`429` retry indefinitely (`1 s → 15 s` backoff, `http.setReuse(false)`); permanent `4xx` drop immediately; suspected poison `500`/`3xx` drop at most 1 event per outage window until the next `2xx`.
+   * **Single-owner Wi-Fi & probing:** `WiFi.persistent(false)`, `WiFi.setAutoReconnect(false)`, `WiFi.setSleep(false)`, `WIFI_TX_POWER = WIFI_POWER_11dBm` (close-range router), `WIFI_BACKOFF_INIT_MS = 6000` (max `60000`), `WIFI_ASSOC_GRACE_MS = 12000`, `WIFI_POST_SETTLE_MS = 1500` (`isWifiReadyForPost()`). Probes try TCP:443 first (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`, then `1.1.1.1:53`, `8.8.8.8:53`) with sticky `last_good_target`.
+   * **Serialized NVS & Serial bounds:** `g_prefs_mux` (lock order `g_prefs_mux → g_state_mux`) guards `persistCurrentArmedState()`, writing only when `g_state.armed` differs from `g_saved_armed`. `writeSerialLine()` is bounded to `pdMS_TO_TICKS(200)`.
+   * **`esp_task_wdt`** (30s hardware watchdog) resets the board if any task stalls; `btStop()` disables Bluetooth to save ~15–20 mA and heap RAM.
+4. **Observed `v1.3.3` Footprint (`No FS 4MB (2MB APP x2)`):**
+   * **Flash:** `1,170,957 / 2,031,616 B` (**57%**)
+   * **RAM:** `52,988 / 327,680 B` (**16%**, `~142 KB` min free heap; all task stack HWMs have > `2.7 KB` free).
 
 ---
 
@@ -101,17 +106,25 @@ curl -s -X POST -H "Authorization: Bearer <TOKEN>" http://YOUR_DEVICE_IP/disarm
 # Silence active breach alarm (keeps system ARMED)
 curl -s -X POST -H "Authorization: Bearer <TOKEN>" http://YOUR_DEVICE_IP/silence
 
-# Remote reboot
+# Remote reboot (returns 409 while OTA is active)
 curl -s -X POST -H "Authorization: Bearer <TOKEN>" http://YOUR_DEVICE_IP/reboot
+
+# Upload raw-binary OTA firmware (see Section 3E below)
+curl -f -X POST -H "Authorization: Bearer <TOKEN>" \
+  -H "Content-Type: application/octet-stream" -H "Expect:" \
+  --data-binary @build/ESP32WROOMInternetTemperatureDoorMonitor.ino.bin \
+  http://YOUR_DEVICE_IP/update
 ```
+
+> **Note:** `/status` uses a `768 B` buffer and includes `version`, `ota_active`, `alert_q`, `telem_q`, `failed_posts`, and `stack_hwm_b`.
 
 ### B. Serial Monitor CLI (`115200` baud)
 Send any of the following commands followed by Enter:
-* `status` or `diag` — Print JSON state (`armed`, `door`, `alarm`, `wifi`, `internet`, `rssi`, `temp_c`, `humidity_pct`, `sensor_ok`, `uptime_s`, `free_heap`, `sent`, `dropped`).
-* `arm` — Arm and persist to NVS.
-* `disarm` — Disarm and persist to NVS.
+* `status` or `diag` — Print JSON state (`version`, `armed`, `door`, `alarm`, `wifi`, `internet`, `rssi`, `temp_c`, `humidity_pct`, `sensor_ok`, `ota_active`, `uptime_s`, `free_heap`, `min_free_heap`, `sent`, `failed_posts`, `dropped`, `alert_q`, `telem_q`, `stack_hwm_b`).
+* `arm` — Arm and persist to NVS (blocked with `ota_in_progress` during OTA).
+* `disarm` — Disarm and persist to NVS (blocked with `ota_in_progress` during OTA).
 * `silence` — Silence active breach alarm without disarming.
-* `reboot` — Clean software restart.
+* `reboot` — Clean software restart (blocked with `ota_in_progress` during OTA).
 
 ### C. Raspberry Pi (`event-logger`) Verification Commands
 SSH into your Raspberry Pi 2B (DietPi):
@@ -131,7 +144,39 @@ curl -i http://127.0.0.1:8080/health
 ```
 
 ### D. Streamed Event Types
-`system.boot`, `system.reboot`, `wifi.connected`, `net.restored`, `door.armed`, `door.disarmed`, `door.silenced`, `door.open`, `door.closed`, `door.breach`, `door.alarm_timeout`, `env.reading`, `sensor.fault`, `sensor.recovered`.
+`system.boot`, `system.reboot`, `wifi.connected`, `net.restored`, `door.armed`, `door.disarmed`, `door.silenced`, `door.open`, `door.closed`, `door.breach`, `door.alarm_timeout`, `telemetry.env` (plus legacy `env.reading`), `sensor.fault`, `sensor.recovered`.
+
+### E. OTA Update Instructions (`esp32-hall-01`)
+
+> **Note:** Always bump `PROGRAM_VERSION` in [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino) before building so you can confirm the new firmware via `/status`. The board must already be flashed once over USB with the `No FS 4MB (2MB APP x2)` partition scheme (`PartitionScheme=no_fs`).
+
+```bash
+# 1. Build firmware .bin (ESP32-WROOM, No FS 4MB OTA partition scheme)
+#    (Place the sketch in a matching folder if compiling directly with arduino-cli)
+arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=no_fs \
+  --output-dir build \
+  ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino
+
+# 2. Extract LOGGER_TOKEN (or export it manually) and upload raw binary
+TOKEN=$(sed -n 's/.*LOGGER_TOKEN[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
+  ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino | head -n1)
+
+curl -f -X POST \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/octet-stream" \
+  -H "Expect:" \
+  --data-binary @build/ESP32WROOMInternetTemperatureDoorMonitor.ino.bin \
+  http://YOUR_DEVICE_IP/update
+
+# 3. Wait ~6-10 s for reboot and verify new version, sensors, and queues
+curl -s http://YOUR_DEVICE_IP/status
+```
+
+**Expected responses & behavior:**
+* Upload: `{"ok":true,"bytes":<size>,"action":"rebooting"}` (`HTTP 200`).
+* Use `--data-binary`, **not** `-F` (`multipart/form-data` is rejected with `415`).
+* During OTA: TM1637 displays static `otA `, `sensorTask`/`telemetryTask`/`netWatchdogTask` pause, `arm`/`disarm`/`reboot` return `409` (`ota_in_progress`), while `doorTask` and `buzzerTask` stay active in RAM.
+* Substitute your device's current DHCP IP for `YOUR_DEVICE_IP`.
 
 ---
 
