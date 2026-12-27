@@ -25,7 +25,7 @@ static const char *WIFI_PASS = "YOUR_WIFI_PASSWORD";
 static const char *LOGGER_URL = "http://YOUR_LOGGER_HOST:8080/events";
 static const char *LOGGER_TOKEN = "REPLACE_WITH_SHARED_BEARER_TOKEN";
 static const char *DEVICE_ID = "esp32-hall-01";
-static const char *PROGRAM_VERSION = "1.3.3";
+static const char *PROGRAM_VERSION = "1.3.4";
 
 // Feature toggle: set to 0 to strip authenticated raw-binary POST /update OTA
 #define ENABLE_OTA 1
@@ -1365,7 +1365,7 @@ static void sensorTask(void *) {
         snprintf(data, sizeof(data),
                  "{\"temp_c\":%.1f,\"humidity_pct\":%.1f,\"rssi\":%d}", med_t,
                  med_h, WiFi.RSSI());
-        emitEvent("telemetry.env", "info", data);
+        emitEvent("telemetry.dht22", "info", data);
         LOGD("DHT22", "Temp=%.1fC Hum=%.1f%%", med_t, med_h);
       }
     } else {

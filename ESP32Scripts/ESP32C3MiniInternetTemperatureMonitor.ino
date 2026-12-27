@@ -50,7 +50,7 @@ static const char *WIFI_PASS = "YOUR_WIFI_PASSWORD";
 
 // Neutral Rust event-logger endpoint on Raspberry Pi 2B (DietPi)
 // Event types emitted:
-//   - telemetry.env    -> events_YYYY-MM-DD.jsonl + telemetry_YYYY-MM-DD.csv
+//   - telemetry.dht22  -> events_YYYY-MM-DD.jsonl + telemetry_YYYY-MM-DD.csv
 //   (DHT22)
 //   - telemetry.bmp280 -> events_YYYY-MM-DD.jsonl +
 //   telemetry_bmp280_YYYY-MM-DD.csv
@@ -60,7 +60,7 @@ static const char *WIFI_PASS = "YOUR_WIFI_PASSWORD";
 static const char *LOGGER_URL = "http://YOUR_LOGGER_HOST:8080/events";
 static const char *LOGGER_TOKEN = "REPLACE_WITH_SHARED_BEARER_TOKEN";
 static const char *DEVICE_ID = "esp32-c3-bed-01";
-static const char *FW_VERSION = "1.3.2";
+static const char *FW_VERSION = "1.3.3";
 
 // Feature toggles (set to 0 to strip what you do not need)
 #define ENABLE_HTTP_SERVER 1 // Exposes /health, /status, /reboot
@@ -182,7 +182,7 @@ static constexpr uint32_t NTP_RETRY_MS =
 static constexpr uint32_t WDT_TIMEOUT_SEC = 30;
 static constexpr size_t ALERT_QUEUE_LEN = 16; // system/wifi/net/sensor alerts
 static constexpr size_t TELEM_QUEUE_LEN =
-    64; // telemetry.env + telemetry.bmp280
+    64; // telemetry.dht22 + telemetry.bmp280
 static constexpr size_t EVENT_MAX_PAYLOAD = 320;
 static constexpr uint32_t HTTP_CONNECT_TIMEOUT_MS = 4000;
 static constexpr uint32_t HTTP_READ_TIMEOUT_MS = 6000;
@@ -647,7 +647,8 @@ struct SystemState {
 
   bool has_reading;
   bool sensor_fault;
-  int temp_floor_c; // Final display/telemetry.env value: FLOOR of DHT22 median
+  int temp_floor_c; // Final display/telemetry.dht22 value: FLOOR of DHT22
+                    // median
   float temp_raw_c; // DHT22 median temperature
   float hum_pct;    // DHT22 median humidity
   uint32_t sensor_fail_count;
@@ -2168,9 +2169,9 @@ static void sensorTask(void *) {
       snprintf(data, sizeof(data),
                "{\"temp_c\":%d,\"humidity_pct\":%.1f,\"rssi\":%d}",
                dht_floor_last, dht_med_h_last, (int)rssi_cache);
-      emitEvent("telemetry.env", "info", data);
+      emitEvent("telemetry.dht22", "info", data);
       LOGD("DHT22",
-           "Queued telemetry.env temp_c=%d (raw=%.1f) hum=%.1f%% rssi=%d",
+           "Queued telemetry.dht22 temp_c=%d (raw=%.1f) hum=%.1f%% rssi=%d",
            dht_floor_last, dht_med_t_last, dht_med_h_last, (int)rssi_cache);
     }
 
