@@ -190,6 +190,7 @@ curl -s http://YOUR_DEVICE_IP/status
 | **Display shows `--°C` or `sensor.fault` event logged** | Loose DHT22 `DATA` (`GPIO 4`) wire, missing pull-up resistor, or failed sensor. | Check `3V3`/`GND`/`GPIO 4`. Bare 4-pin DHT22 requires a 4.7kΩ–10kΩ resistor between `VCC` and `DATA`. |
 | **`sent` stays `0` or `dropped` increments in `status`** | Pi unreachable, wrong `LOGGER_URL` IP, or mismatched `LOGGER_TOKEN`. | Confirm `curl http://127.0.0.1:8080/health` on Pi, verify `0.0.0.0:8080`, and test `POST /events` with the same bearer token from another LAN device. |
 | **Door state always reads `OPEN` or always `CLOSED`** | Loose reed switch wire or magnet misaligned. | Move magnet away/closer while watching `curl -s http://YOUR_DEVICE_IP/status`. Verify wires are on `GPIO 32` and `GND`. |
+| **OTA upload (`POST /update`) rejected** | `401` = wrong Bearer token; `408` = upload > `90 s` / weak Wi-Fi; `409` = OTA or reboot already active; `413` = binary too large / wrong partition scheme; `415` = used `-F` multipart instead of `--data-binary`. | Verify `LOGGER_TOKEN`, confirm `No FS 4MB (2MB APP x2)` partition table, and send raw binary with `curl --data-binary` and `-H "Expect:"`. |
 
 ### Common `esp_reset_reason()` Codes (`system.boot` event)
 * `1` (`ESP_RST_POWERON`) — Normal power-on.

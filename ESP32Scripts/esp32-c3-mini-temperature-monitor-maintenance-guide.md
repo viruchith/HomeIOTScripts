@@ -1,4 +1,4 @@
-# BedNetMon — Technical Architecture & Design Documentation
+# ESP32-C3 Mini Temperature Monitor — Technical Architecture & Design Documentation
 
 Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) (**`v1.3.2`**, ~3,263 lines), a hardened single-core FreeRTOS environment monitor targeting the **ESP32-C3 Super Mini** (RISC-V, Core 0 only) with **parallel I2C OLED (`0x3C`) + BMP280 (`0x76`)**, RMT-based open-drain DHT22 driver, `esp_http_server` + authenticated raw-binary OTA updates, and RGB status LED.
 
@@ -323,13 +323,13 @@ stateDiagram-v2
     OutageConfirmed --> Online: Probe OK (emit net.restored + downtime_s, kick SNTP if unsynced)
 ```
 
-> Every loop state calls `serviceWifiAndNtp()`, which checks `WiFi.status()`, runs exponential backoff reconnects (`15 s -> 30 s -> 60 s` max) with the `net_reconfiguring` handshake, updates `wifi_connect_epoch`, emits `wifi.connected`, and retries SNTP every `30 m` if unsynced while internet is up.
+> Every loop state calls `serviceWifiAndNtp()`, which checks `WiFi.status()`, honors `WIFI_ASSOC_GRACE_MS = 12000`, runs exponential backoff reconnects (`6 s -> 12 s -> 24 s -> 48 s -> 60 s` max) with the `net_reconfiguring` handshake, updates `wifi_connect_epoch`, emits `wifi.connected`, pauses during OTA (including grace & outage loops), and retries SNTP every `30 m` if unsynced while internet is up.
 
 ### 3.5 Dual-Queue Event Streamer (`telemetryTask`)
 
 ```mermaid
 flowchart TD
-    A["Loop Start\nesp_task_wdt_reset()"] --> B{"isWifiReadyForPost()?\nwifi_up && !net_reconfiguring\n&& settle >= 500ms"}
+    A["Loop Start\nesp_task_wdt_reset()"] --> B{"isWifiReadyForPost()?\nwifi_up && WL_CONNECTED\n&& !net_reconfiguring && !OTA\n&& settle >= 1500ms"}
     B -->|"No"| B1["retries = 0\nvTaskDelay(300ms)"] --> A
     B -->|"Yes"| C{"xQueuePeek(g_alert_queue, 0)"}
     C -->|"Has alert"| E["active_q = g_alert_queue"]
@@ -341,7 +341,7 @@ flowchart TD
     F --> G
     G --> H{"Re-verify isWifiReadyForPost()"}
     H -->|"No"| A
-    H -->|"Yes"| I["HTTPClient POST (setReuse=false)\nConnect 3s | Read 4s | Bearer Token"]
+    H -->|"Yes"| I["HTTPClient POST (setReuse=false)\nConnect 4s | Read 6s | Bearer Token"]
     I --> J{"HTTP Status Code"}
     J -->|"200..299"| K["Pop from active_q\nretries=0, srv_err_retries=0\npoison_drop_used=false\nsent_events++"] --> A
     J -->|"400..499\n(not 408, not 429)"| L["Pop (permanent drop)\nretries=0, dropped_events++"] --> A
@@ -364,14 +364,16 @@ stateDiagram-v2
     UnavailRetry --> NormalRender: initOledBus() succeeds
 
     NormalRender --> UnavailRetry: 2 consecutive ACK fails (check every 15s)
-    NormalRender --> NormalRender: 4 fps (250ms), orbit 60s, contrast 30s, ease k=0.35
+    NormalRender --> NormalRender: 4 fps (250ms), 5s Env / 5s Pressure\ndirty-check, orbit 60s, contrast 30s, ease k=0.35
+    NormalRender --> OtaStatic: g_ota_in_progress = true
+    OtaStatic --> OtaStatic: Static "OTA ..." frame
     NormalRender --> BurnInAnim: Every 300s (5 min)
 
     state BurnInAnim {
         [*] --> WipeIn: Steps 0..10 (95ms/step) checkerboard L->R
         WipeIn --> RowSwap: Step 11 flip swap_rows + orbit++
         RowSwap --> WipeOut: Steps 12..22 clear curtain R->L
-        WipeOut --> DayInvert: Steps 23..33 invert panel if daytime only
+        WipeOut --> DayInvert: Steps 23..33 invert (daytime, invert_pending retry)
         DayInvert --> Restore: Step 34+ invertDisplay(false)
         Restore --> [*]
     }
