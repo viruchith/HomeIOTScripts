@@ -19,11 +19,6 @@
 //   - USB CDC On Boot: Enabled (set Disabled once verified if running headless)
 //   - Core Debug Level: None
 //   - Upload Speed: 115200
-//
-// Documentation & Diagrams:
-//   - Guide:   esp32-c3-mini-temperature-monitor-maintenance-guide.md
-//   - Circuit: esp32-c3-mini-temperature-monitor-circuit.svg
-//   - Pinout:  esp32-c3-mini-temperature-monitor-pinout.png
 // ============================================================================
 
 #include <Adafruit_BMP280.h>
@@ -33,7 +28,9 @@
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <Wire.h>
+#include <atomic>
 #include <driver/gpio.h>
+#include <driver/rmt_rx.h>
 #include <esp_idf_version.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
@@ -63,14 +60,20 @@ static const char *WIFI_PASS = "YOUR_WIFI_PASSWORD";
 static const char *LOGGER_URL = "http://YOUR_LOGGER_HOST:8080/events";
 static const char *LOGGER_TOKEN = "REPLACE_WITH_SHARED_BEARER_TOKEN";
 static const char *DEVICE_ID = "esp32-c3-bed-01";
+static const char *FW_VERSION = "1.3.2";
 
 // Feature toggles (set to 0 to strip what you do not need)
 #define ENABLE_HTTP_SERVER 1 // Exposes /health, /status, /reboot
-#define ENABLE_SERIAL_CLI 1  // Accepts status / diag / reboot over USB serial
-#define LOG_LEVEL 3          // 0=OFF, 1=ERR, 2=WARN, 3=INFO, 4=DEBUG
+#define ENABLE_OTA                                                             \
+  1 // Exposes authenticated POST /update (requires ENABLE_HTTP_SERVER=1)
+#define ENABLE_SERIAL_CLI 1 // Accepts status / diag / reboot over USB serial
+#define LOG_LEVEL 3         // 0=OFF, 1=ERR, 2=WARN, 3=INFO, 4=DEBUG
 
 #if ENABLE_HTTP_SERVER
-#include <WebServer.h>
+#include <esp_http_server.h>
+#if ENABLE_OTA
+#include <Update.h>
+#endif
 static const bool REQUIRE_HTTP_AUTH = true;
 #endif
 
@@ -128,6 +131,10 @@ static constexpr uint8_t OLED_CONTRAST_DAY = 0x60;
 static constexpr uint8_t OLED_CONTRAST_NIGHT =
     0x18; // 22:00-06:30 IST (if NTP synced)
 static constexpr uint32_t OLED_FRAME_MS = 250; // 4 fps micro-animation
+static constexpr uint32_t OLED_ENV_PAGE_MS =
+    5000; // Temp & humidity page duration
+static constexpr uint32_t OLED_PRESS_PAGE_MS =
+    5000; // Barometric pressure page duration
 static constexpr uint32_t OLED_ORBIT_STEP_MS =
     60000; // Pixel-orbit shift every 60s
 static constexpr uint32_t BURN_IN_ANIM_INTERVAL_MS =
@@ -138,6 +145,9 @@ static constexpr uint32_t OLED_RETRY_MS = 10000;
 
 static constexpr float TEMP_GAUGE_MIN_C = 10.0f;
 static constexpr float TEMP_GAUGE_MAX_C = 45.0f;
+static constexpr float PRESS_GAUGE_MIN_HPA =
+    955.0f; // Station pressure dial range
+static constexpr float PRESS_GAUGE_MAX_HPA = 1015.0f;
 
 // RGB LED connectivity indicator (ms)
 static constexpr uint32_t LED_RED_ON_MS = 400;
@@ -155,6 +165,8 @@ static constexpr uint32_t WIFI_PROBE_SETTLE_MS =
     400; // Let ARP/gateway settle before first TCP probe
 static constexpr uint32_t WIFI_POST_SETTLE_MS =
     1500; // Let DHCP/ARP/lwIP settle before first HTTP POST
+static constexpr uint32_t WIFI_ASSOC_GRACE_MS =
+    12000; // Don't interrupt in-flight assoc/DHCP before 12s
 
 // Internet & NTP watchdog (ms) — TCP 443 first (bypasses ISP port-53
 // filtering), sticky target
@@ -171,11 +183,20 @@ static constexpr uint32_t WDT_TIMEOUT_SEC = 30;
 static constexpr size_t ALERT_QUEUE_LEN = 16; // system/wifi/net/sensor alerts
 static constexpr size_t TELEM_QUEUE_LEN =
     64; // telemetry.env + telemetry.bmp280
-static constexpr size_t EVENT_MAX_PAYLOAD = 256;
+static constexpr size_t EVENT_MAX_PAYLOAD = 320;
 static constexpr uint32_t HTTP_CONNECT_TIMEOUT_MS = 4000;
 static constexpr uint32_t HTTP_READ_TIMEOUT_MS = 6000;
 static constexpr uint8_t HTTP_BACKOFF_MAX_EXP =
     5; // 1s, 2s, 4s, 8s, 15s (capped)
+static constexpr uint8_t HTTP_5XX_MAX_RETRIES =
+    5; // Drop 1 suspected poison event (500/3xx) per outage window
+static constexpr uint32_t OTA_TIMEOUT_MS =
+    90000; // Max total OTA upload duration (90s)
+static constexpr uint32_t HTTPD_IO_TIMEOUT_SEC =
+    5;                                         // Socket recv/send timeout (s)
+static constexpr size_t OTA_CHUNK_SIZE = 4096; // 4 KB OTA write buffer
+static constexpr uint8_t BMP_BUSY_FAULT_THRESHOLD =
+    24; // ~60s consecutive I2C mutex skips -> fault
 
 struct ProbeTarget {
   IPAddress ip;
@@ -223,6 +244,10 @@ enum DhtErr : uint8_t {
   DHT_ERR_BIT_H_TO,
   DHT_ERR_CHECKSUM,
   DHT_ERR_RANGE,
+  DHT_ERR_RMT_INIT,
+  DHT_ERR_RMT_RECV,
+  DHT_ERR_RMT_TIMEOUT,
+  DHT_ERR_RMT_SYMS,
 };
 
 enum BmpErr : uint8_t {
@@ -353,7 +378,7 @@ static void logMsg(uint8_t lvl, const char *tag, const char *fmt, ...) {
 static void writeSerialLine(const char *line) {
   bool locked = false;
   if (g_log_mux) {
-    if (xSemaphoreTake(g_log_mux, portMAX_DELAY) != pdTRUE)
+    if (xSemaphoreTake(g_log_mux, pdMS_TO_TICKS(200)) != pdTRUE)
       return;
     locked = true;
   }
@@ -369,7 +394,7 @@ static void writeSerialLine(const char *line) {
 #define LOGD(tag, fmt, ...) logMsg(4, tag, fmt, ##__VA_ARGS__)
 
 // ============================================================================
-// 5. OPEN-DRAIN DHT22 DRIVER (FAST FAIL <1.5ms, NO 80ms INTERRUPT LOCK)
+// 5. OPEN-DRAIN DHT22 DRIVER (RMT RX HARDWARE CAPTURE — NO INTERRUPT MASKING)
 // ============================================================================
 static const char *dhtErrStr(DhtErr err) {
   switch (err) {
@@ -393,14 +418,41 @@ static const char *dhtErrStr(DhtErr err) {
     return "CHECKSUM";
   case DHT_ERR_RANGE:
     return "RANGE";
+  case DHT_ERR_RMT_INIT:
+    return "RMT_INIT";
+  case DHT_ERR_RMT_RECV:
+    return "RMT_RECV";
+  case DHT_ERR_RMT_TIMEOUT:
+    return "RMT_TIMEOUT";
+  case DHT_ERR_RMT_SYMS:
+    return "RMT_SYMS";
   default:
     return "UNKNOWN";
   }
 }
 
-static portMUX_TYPE g_dht_mux = portMUX_INITIALIZER_UNLOCKED;
+static constexpr size_t DHT_RMT_MEM_BLOCKS =
+    48; // 1 hardware block on ESP32-C3 (48 symbols)
+static constexpr size_t DHT_RMT_BUF_SYMS =
+    64; // Holds start release + ACK + 40 bits + trailing stop
 
-static void dhtInit() {
+static rmt_channel_handle_t g_dht_rx_chan = nullptr;
+static SemaphoreHandle_t g_dht_rx_sem = nullptr;
+static volatile size_t g_dht_rx_syms = 0;
+static rmt_symbol_word_t g_dht_rmt_buf[DHT_RMT_BUF_SYMS];
+
+static bool IRAM_ATTR dhtRmtRxDone(rmt_channel_handle_t,
+                                   const rmt_rx_done_event_data_t *edata,
+                                   void *) {
+  g_dht_rx_syms = edata->num_symbols;
+  BaseType_t high_prio_woken = pdFALSE;
+  if (g_dht_rx_sem) {
+    xSemaphoreGiveFromISR(g_dht_rx_sem, &high_prio_woken);
+  }
+  return (high_prio_woken == pdTRUE);
+}
+
+static void dhtConfigOpenDrainPin() {
   gpio_config_t cfg = {};
   cfg.pin_bit_mask = (1ULL << DHT22_PIN);
   cfg.mode = GPIO_MODE_INPUT_OUTPUT_OD;
@@ -411,19 +463,66 @@ static void dhtInit() {
   gpio_set_level((gpio_num_t)DHT22_PIN, 1);
 }
 
-static bool dhtWaitLevel(gpio_num_t pin, int target, int64_t timeout_us) {
-  int64_t deadline = esp_timer_get_time() + timeout_us;
-  while (gpio_get_level(pin) != target) {
-    if (esp_timer_get_time() >= deadline)
-      return false;
+static void dhtInit() {
+  if (!g_dht_rx_sem) {
+    g_dht_rx_sem = xSemaphoreCreateBinary();
   }
+
+  if (g_dht_rx_chan) {
+    rmt_disable(g_dht_rx_chan);
+    rmt_del_channel(g_dht_rx_chan);
+    g_dht_rx_chan = nullptr;
+  }
+
+  rmt_rx_channel_config_t rx_cfg = {};
+  rx_cfg.gpio_num = (gpio_num_t)DHT22_PIN;
+  rx_cfg.clk_src = RMT_CLK_SRC_DEFAULT;
+  rx_cfg.resolution_hz = 1000000; // 1 tick = 1 us
+  rx_cfg.mem_block_symbols = DHT_RMT_MEM_BLOCKS;
+  rx_cfg.intr_priority = 0;
+
+  if (rmt_new_rx_channel(&rx_cfg, &g_dht_rx_chan) == ESP_OK) {
+    rmt_rx_event_callbacks_t cbs = {};
+    cbs.on_recv_done = dhtRmtRxDone;
+    if (rmt_rx_register_event_callbacks(g_dht_rx_chan, &cbs, nullptr) !=
+        ESP_OK) {
+      rmt_del_channel(g_dht_rx_chan);
+      g_dht_rx_chan = nullptr;
+    }
+  }
+
+  // Re-apply open-drain + pull-up after RMT attaches gpio_matrix_in
+  dhtConfigOpenDrainPin();
+}
+
+static bool nextRmtPulse(const rmt_symbol_word_t *buf, size_t sym_count,
+                         size_t &half_idx, uint8_t &level_out,
+                         uint16_t &dur_out) {
+  size_t sym_idx = half_idx >> 1;
+  if (sym_idx >= sym_count)
+    return false;
+  if ((half_idx & 1U) == 0) {
+    if (buf[sym_idx].duration0 == 0)
+      return false;
+    level_out = (uint8_t)buf[sym_idx].level0;
+    dur_out = (uint16_t)buf[sym_idx].duration0;
+  } else {
+    if (buf[sym_idx].duration1 == 0)
+      return false;
+    level_out = (uint8_t)buf[sym_idx].level1;
+    dur_out = (uint16_t)buf[sym_idx].duration1;
+  }
+  half_idx++;
   return true;
 }
 
 static DhtErr readDht22Safe(float &temp_out, float &hum_out) {
   const gpio_num_t pin = (gpio_num_t)DHT22_PIN;
+  if (!g_dht_rx_chan || !g_dht_rx_sem) {
+    return DHT_ERR_RMT_INIT; // sensorTask re-inits on fault/periodic schedule
+  }
 
-  // 1. Non-blocking idle check before masking interrupts
+  // 1. Non-blocking idle check
   bool idle_high = false;
   for (int i = 0; i < 20; ++i) {
     if (gpio_get_level(pin) == 1) {
@@ -435,47 +534,86 @@ static DhtErr readDht22Safe(float &temp_out, float &hum_out) {
   if (!idle_high)
     return DHT_ERR_STUCK_LOW;
 
-  // 2. Host start pulse (~1.2 ms LOW) with interrupts still enabled
+  // 2. Host start pulse (~1.2 ms LOW) with RMT still disabled so it ignores
+  // this pulse
   gpio_set_level(pin, 0);
   delayMicroseconds(1200);
 
-  // 3. Short critical section: fails in <1.5 ms, completes in ~4.5 ms
-  uint8_t data[5] = {0, 0, 0, 0, 0};
-  DhtErr err = DHT_OK;
+  // 3. Arm RMT RX BEFORE releasing line so the first edge is never missed
+  xSemaphoreTake(g_dht_rx_sem, 0); // Clear any stale token
+  g_dht_rx_syms = 0;
 
-  portENTER_CRITICAL(&g_dht_mux);
-  gpio_set_level(pin, 1); // Release open-drain line to pull-up
+  if (rmt_enable(g_dht_rx_chan) != ESP_OK) {
+    gpio_set_level(pin, 1);
+    return DHT_ERR_RMT_RECV;
+  }
 
-  if (!dhtWaitLevel(pin, 1, 60)) {
-    err = DHT_ERR_RISE_TO;
-  } else if (!dhtWaitLevel(pin, 0, 120)) {
-    err = DHT_ERR_NO_ACK_L;
-  } else if (!dhtWaitLevel(pin, 1, 120)) {
-    err = DHT_ERR_ACK_L_TO;
-  } else if (!dhtWaitLevel(pin, 0, 120)) {
-    err = DHT_ERR_ACK_H_TO;
-  } else {
-    for (uint8_t i = 0; i < 40; ++i) {
-      if (!dhtWaitLevel(pin, 1, 100)) {
-        err = DHT_ERR_BIT_L_TO;
+  rmt_receive_config_t rx_conf = {};
+  rx_conf.signal_range_min_ns = 3000;   // Ignore <3 us glitches
+  rx_conf.signal_range_max_ns = 250000; // End frame after 250 us idle
+
+  esp_err_t rerr = rmt_receive(g_dht_rx_chan, g_dht_rmt_buf,
+                               sizeof(g_dht_rmt_buf), &rx_conf);
+  gpio_set_level(pin, 1); // Release open-drain line to pull-up immediately
+
+  if (rerr != ESP_OK) {
+    rmt_disable(g_dht_rx_chan);
+    return DHT_ERR_RMT_RECV;
+  }
+
+  // Wait up to 20 ms for hardware capture (no interrupt masking!)
+  bool got_rx = (xSemaphoreTake(g_dht_rx_sem, pdMS_TO_TICKS(20)) == pdTRUE);
+  rmt_disable(g_dht_rx_chan);
+  if (!got_rx)
+    return DHT_ERR_RMT_TIMEOUT;
+
+  size_t sym_count = g_dht_rx_syms;
+  if (sym_count == 0 || sym_count > DHT_RMT_BUF_SYMS)
+    return DHT_ERR_RMT_SYMS;
+
+  // 4. Locate DHT22 ACK pair directly over RMT symbols (~80 us LOW + ~80 us
+  // HIGH)
+  size_t scan_idx = 0;
+  size_t data_idx = 0;
+  bool found_ack = false;
+  bool saw_ack_low = false;
+  uint8_t prev_lvl = 2;
+  uint16_t prev_dur = 0;
+  uint8_t lvl = 0;
+  uint16_t dur = 0;
+
+  while (nextRmtPulse(g_dht_rmt_buf, sym_count, scan_idx, lvl, dur)) {
+    if (prev_lvl == 0 && prev_dur >= 60 && prev_dur <= 120) {
+      saw_ack_low = true;
+      if (lvl == 1 && dur >= 60 && dur <= 120) {
+        found_ack = true;
+        data_idx = scan_idx;
         break;
-      }
-      int64_t t_hi = esp_timer_get_time();
-      if (!dhtWaitLevel(pin, 0, 120)) {
-        err = DHT_ERR_BIT_H_TO;
-        break;
-      }
-      int64_t hi_us = esp_timer_get_time() - t_hi;
-      // DHT22: ~26-28us = 0, ~70us = 1
-      if (hi_us > 48) {
-        data[i >> 3] |= (uint8_t)(1U << (7U - (i & 7U)));
       }
     }
+    prev_lvl = lvl;
+    prev_dur = dur;
   }
-  portEXIT_CRITICAL(&g_dht_mux);
+  if (!found_ack) {
+    return saw_ack_low ? DHT_ERR_ACK_H_TO : DHT_ERR_NO_ACK_L;
+  }
 
-  if (err != DHT_OK)
-    return err;
+  // 5. Decode 40 data bits (each: ~50 us LOW + ~26-28 us HIGH='0' or ~70 us
+  // HIGH='1')
+  uint8_t data[5] = {0, 0, 0, 0, 0};
+  for (uint8_t b = 0; b < 40; ++b) {
+    if (!nextRmtPulse(g_dht_rmt_buf, sym_count, data_idx, lvl, dur) ||
+        lvl != 0 || dur < 25 || dur > 85) {
+      return DHT_ERR_BIT_L_TO;
+    }
+    if (!nextRmtPulse(g_dht_rmt_buf, sym_count, data_idx, lvl, dur) ||
+        lvl != 1 || dur < 15 || dur > 110) {
+      return DHT_ERR_BIT_H_TO;
+    }
+    if (dur > 48) {
+      data[b >> 3] |= (uint8_t)(1U << (7U - (b & 7U)));
+    }
+  }
 
   uint8_t sum = (uint8_t)(data[0] + data[1] + data[2] + data[3]);
   if (sum != data[4])
@@ -598,6 +736,83 @@ static void wdtRegisterCurrentTask(const char *name) {
   }
 }
 
+// Single source of truth for OTA state (never fails on mutex timeout)
+static std::atomic<bool> g_ota_in_progress{false};
+
+// Reboot coordination guarded by g_state_mux (wait indefinitely: lock is held
+// for microseconds only)
+enum RebootResult : uint8_t {
+  REBOOT_SCHEDULED = 0,
+  REBOOT_ALREADY_PENDING,
+  REBOOT_BLOCKED_OTA,
+};
+
+#if ENABLE_HTTP_SERVER || ENABLE_SERIAL_CLI
+static bool g_reboot_pending = false;
+static uint32_t g_reboot_min_ms = 0;
+static uint32_t g_reboot_max_ms = 0;
+
+static RebootResult scheduleReboot(uint32_t min_delay_ms, uint32_t max_delay_ms,
+                                   bool allow_during_ota = false) {
+  RebootResult res = REBOOT_ALREADY_PENDING;
+  if (!g_state_mux)
+    return res;
+  xSemaphoreTake(g_state_mux, portMAX_DELAY);
+  if (g_reboot_pending) {
+    res = REBOOT_ALREADY_PENDING;
+  } else if (!allow_during_ota &&
+             g_ota_in_progress.load(std::memory_order_acquire)) {
+    res = REBOOT_BLOCKED_OTA;
+  } else {
+    uint32_t now = millis();
+    g_reboot_pending = true;
+    g_reboot_min_ms = now + min_delay_ms;
+    g_reboot_max_ms = now + max_delay_ms;
+    res = REBOOT_SCHEDULED;
+  }
+  xSemaphoreGive(g_state_mux);
+  return res;
+}
+
+static bool shouldExecuteReboot() {
+  bool due = false;
+  if (g_state_mux && xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(50)) == pdTRUE) {
+    if (g_reboot_pending) {
+      uint32_t now = millis();
+      bool min_done = (int32_t)(now - g_reboot_min_ms) >= 0;
+      bool max_done = (int32_t)(now - g_reboot_max_ms) >= 0;
+      bool q_empty = (uxQueueMessagesWaiting(g_alert_queue) == 0);
+      due = max_done || (min_done && q_empty);
+    }
+    xSemaphoreGive(g_state_mux);
+  }
+  return due;
+}
+#endif
+
+static inline bool isOtaInProgress() {
+  return g_ota_in_progress.load(std::memory_order_acquire);
+}
+
+static inline void setOtaInProgress(bool active) {
+  g_ota_in_progress.store(active, std::memory_order_release);
+}
+
+#if ENABLE_HTTP_SERVER && ENABLE_OTA
+static bool tryBeginOta() {
+  if (!g_state_mux)
+    return false;
+  bool claimed = false;
+  xSemaphoreTake(g_state_mux, portMAX_DELAY);
+  if (!g_ota_in_progress.load(std::memory_order_acquire) && !g_reboot_pending) {
+    g_ota_in_progress.store(true, std::memory_order_release);
+    claimed = true;
+  }
+  xSemaphoreGive(g_state_mux);
+  return claimed;
+}
+#endif
+
 static void delayWithWdt(uint32_t total_ms, bool abort_if_offline) {
   uint32_t remaining = total_ms;
   while (remaining > 0) {
@@ -660,10 +875,11 @@ static void emitEvent(const char *type, const char *severity,
 // ============================================================================
 // 7. HARDWARE INSTANCES
 // ============================================================================
-static Adafruit_SSD1306 g_oled(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
+static Adafruit_SSD1306 g_oled(OLED_WIDTH, OLED_HEIGHT, &Wire, -1, I2C_CLOCK_HZ,
+                               I2C_CLOCK_HZ);
 static Adafruit_BMP280 g_bmp(&Wire);
 #if ENABLE_HTTP_SERVER
-static WebServer g_server(80);
+static httpd_handle_t g_httpd = nullptr;
 #endif
 
 static void setRGB(uint8_t r, uint8_t g, uint8_t b) {
@@ -728,11 +944,15 @@ static void recoverI2CBusPins() {
     delayMicroseconds(10);
   }
 
+  // Generate a proper I2C STOP condition (SDA rising while SCL is HIGH)
   pinMode(I2C_SDA_PIN, OUTPUT);
   digitalWrite(I2C_SDA_PIN, LOW);
   delayMicroseconds(10);
   digitalWrite(I2C_SCL_PIN, HIGH);
   delayMicroseconds(10);
+  digitalWrite(I2C_SDA_PIN, HIGH);
+  delayMicroseconds(10);
+  pinMode(I2C_SDA_PIN, INPUT_PULLUP);
 }
 
 // All *Locked helpers MUST be called while holding g_i2c_mux.
@@ -806,7 +1026,7 @@ static bool initOledLocked(uint8_t contrast, uint32_t &oled_bus_epoch_out) {
     }
   }
 
-  if (!g_oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR))
+  if (!g_oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR, true, false))
     return false;
 
   g_oled.invertDisplay(false);
@@ -1099,6 +1319,130 @@ static void composeEnvFrame(bool has_reading, int temp_floor_c, float hum_pct,
   }
 }
 
+static void drawBaroIcon(int cx, int cy, int r, float level01) {
+  // Classic pocket barometer hanging ring + dial bezel
+  g_oled.drawCircle(cx, cy - r - 2, 2, SSD1306_WHITE);
+  g_oled.drawCircle(cx, cy, r, SSD1306_WHITE);
+
+  for (int deg = 135; deg <= 405; deg += 45) {
+    float rad = (float)deg * 0.01745329f;
+    g_oled.drawPixel(cx + (int)lroundf(cosf(rad) * (r - 2)),
+                     cy + (int)lroundf(sinf(rad) * (r - 2)), SSD1306_WHITE);
+  }
+
+  float needle_rad = (135.0f + clamp01(level01) * 270.0f) * 0.01745329f;
+  g_oled.drawLine(cx, cy, cx + (int)lroundf(cosf(needle_rad) * (r - 2)),
+                  cy + (int)lroundf(sinf(needle_rad) * (r - 2)), SSD1306_WHITE);
+  g_oled.fillCircle(cx, cy, 1, SSD1306_WHITE);
+}
+
+static void composePressureFrame(bool bmp_has_reading, float pressure_hpa,
+                                 float eased_press_lvl, int8_t dx, int8_t dy) {
+  int fx = 2 + dx;
+  int fy = 1 + dy;
+
+  g_oled.clearDisplay();
+  drawFrameAndRivets(fx, fy);
+  drawOrnamentalDivider(fx, fy + 27);
+
+  // Top strip: pocket barometer icon, label, and radial gauge
+  drawBaroIcon(fx + 16, fy + 15, 6, eased_press_lvl);
+  g_oled.setTextSize(1);
+  g_oled.setCursor(fx + 31, fy + 11);
+  g_oled.print("BAROMETRIC");
+  drawRadialGauge(fx + 105, fy + 14, 8, eased_press_lvl);
+
+  bool valid = bmp_has_reading && isfinite(pressure_hpa);
+
+  if (!valid) {
+    const int sx = fx + 15;
+    g_oled.setTextSize(3);
+    g_oled.setCursor(sx, fy + 34);
+    g_oled.print("----");
+    g_oled.fillRect(sx + 71, fy + 52, 2, 2, SSD1306_WHITE);
+    g_oled.setTextSize(1);
+    g_oled.setCursor(sx + 75, fy + 33);
+    g_oled.print("hPa");
+    g_oled.setTextSize(2);
+    g_oled.setCursor(sx + 75, fy + 41);
+    g_oled.print('-');
+  } else {
+    int tenths = (int)lroundf(constrain(pressure_hpa, 0.0f, 1999.9f) * 10.0f);
+    int whole = constrain(tenths / 10, 0, 1999);
+    int frac = tenths % 10;
+
+    char pbuf[12];
+    snprintf(pbuf, sizeof(pbuf), "%d", whole);
+    int whole_w = (int)strlen(pbuf) * 18 - 3;
+    int total_w = whole_w + 25; // gap(3) + dot(2) + gap(3) + "hPa"(17)
+    int sx = fx + (124 - total_w) / 2;
+
+    g_oled.setTextSize(3);
+    g_oled.setCursor(sx, fy + 34);
+    g_oled.print(pbuf);
+
+    g_oled.fillRect(sx + whole_w + 3, fy + 52, 2, 2, SSD1306_WHITE);
+    g_oled.setTextSize(1);
+    g_oled.setCursor(sx + whole_w + 8, fy + 33);
+    g_oled.print("hPa");
+    g_oled.setTextSize(2);
+    g_oled.setCursor(sx + whole_w + 8, fy + 41);
+    g_oled.print(frac);
+  }
+}
+
+static void composeBmpErrorFrame(uint32_t fail_count, BmpErr bmp_err,
+                                 uint8_t frame, int8_t dx, int8_t dy) {
+  int fx = 2 + dx;
+  int fy = 1 + dy;
+
+  g_oled.clearDisplay();
+  g_oled.drawRoundRect(fx, fy, 124, 62, 5, SSD1306_WHITE);
+  if ((frame / 2) % 2 == 0) {
+    g_oled.drawRoundRect(fx + 2, fy + 2, 120, 58, 4, SSD1306_WHITE);
+  }
+
+  g_oled.fillTriangle(fx + 22, fy + 9, fx + 6, fy + 37, fx + 38, fy + 37,
+                      SSD1306_WHITE);
+  g_oled.fillRect(fx + 21, fy + 18, 3, 10, SSD1306_BLACK);
+  g_oled.fillRect(fx + 21, fy + 31, 3, 3, SSD1306_BLACK);
+
+  g_oled.setTextSize(2);
+  g_oled.setCursor(fx + 46, fy + 7);
+  g_oled.print("ERROR");
+
+  g_oled.setTextSize(1);
+  g_oled.setCursor(fx + 46, fy + 24);
+  g_oled.print("BMP280 FAULT");
+
+  g_oled.setCursor(fx + 46, fy + 33);
+  g_oled.print(bmpErrStr(bmp_err));
+
+  for (int x = fx + 8; x <= fx + 115; x += 3)
+    g_oled.drawPixel(x, fy + 44, SSD1306_WHITE);
+  char fbuf[20];
+  snprintf(fbuf, sizeof(fbuf), "FAILS:%lu --hPa", (unsigned long)fail_count);
+  g_oled.setCursor(fx + 8, fy + 49);
+  g_oled.print(fbuf);
+}
+
+static void composeOtaFrame(int8_t dx, int8_t dy) {
+  int fx = 2 + dx;
+  int fy = 1 + dy;
+
+  g_oled.clearDisplay();
+  drawFrameAndRivets(fx, fy);
+  drawOrnamentalDivider(fx, fy + 33);
+
+  g_oled.setTextSize(2);
+  g_oled.setCursor(fx + 20, fy + 10);
+  g_oled.print("OTA ...");
+
+  g_oled.setTextSize(1);
+  g_oled.setCursor(fx + 17, fy + 43);
+  g_oled.print("UPDATING FIRMWARE");
+}
+
 static void composeErrorFrame(uint32_t fail_count, DhtErr dht_err,
                               uint8_t frame, int8_t dx, int8_t dy) {
   int fx = 2 + dx;
@@ -1164,12 +1508,6 @@ static void overlayCurtainMask(int x_start, int x_end, int lead_x,
 // ============================================================================
 // 9. COMMAND HANDLERS & DIAGNOSTICS (OPTIONAL HTTP API & SERIAL CLI)
 // ============================================================================
-#if ENABLE_HTTP_SERVER || ENABLE_SERIAL_CLI
-static bool g_reboot_pending = false;
-static uint32_t g_reboot_min_ms = 0;
-static uint32_t g_reboot_max_ms = 0;
-#endif
-
 static uint32_t stackHwmBytes(TaskHandle_t handle) {
   if (!handle)
     return 0;
@@ -1222,7 +1560,7 @@ static void formatStatusJson(char *out, size_t len) {
 
   int written = snprintf(
       out, len,
-      "{\"ok\":true,\"device\":\"%s\","
+      "{\"ok\":true,\"device\":\"%s\",\"fw_version\":\"%s\","
       "\"wifi\":%s,\"internet\":%s,\"ntp_synced\":%s,\"rssi\":%d,"
       "\"temp_c\":%s,\"temp_raw_c\":%s,\"temp_source\":\"dht22\",\"humidity_"
       "pct\":%s,"
@@ -1232,24 +1570,26 @@ static void formatStatusJson(char *out, size_t len) {
       "\"bmp_temp_c\":%s,\"temp_delta_c\":%s,"
       "\"pressure_hpa\":%s,\"sea_level_hpa\":%s,\"altitude_m\":%s,"
       "\"baro_ref\":\"%s\",\"baro_ref_elev_m\":%.1f,"
-      "\"oled_ok\":%s,"
+      "\"oled_ok\":%s,\"ota_active\":%s,"
       "\"reset_reason\":%d,\"reset_name\":\"%s\",\"uptime_s\":%lu,"
       "\"free_heap\":%lu,\"min_free_heap\":%lu,"
       "\"alert_q\":%u,\"telem_q\":%u,"
       "\"sent\":%lu,\"failed_posts\":%lu,\"dropped\":%lu,"
       "\"stack_hwm_b\":{\"sensor\":%lu,\"display\":%lu,\"led\":%lu,"
       "\"net_wdt\":%lu,\"telemetry\":%lu,\"control\":%lu}}",
-      DEVICE_ID, s.wifi_up ? "true" : "false", s.internet_up ? "true" : "false",
-      isTimeSynced() ? "true" : "false", (int)s.wifi_rssi, temp_str, raw_str,
-      hum_str, (!s.sensor_fault && s.has_reading) ? "true" : "false",
+      DEVICE_ID, FW_VERSION, s.wifi_up ? "true" : "false",
+      s.internet_up ? "true" : "false", isTimeSynced() ? "true" : "false",
+      (int)s.wifi_rssi, temp_str, raw_str, hum_str,
+      (!s.sensor_fault && s.has_reading) ? "true" : "false",
       (unsigned long)s.sensor_fail_count, dhtErrStr(s.last_dht_err),
       (!s.bmp_fault && s.bmp_has_reading) ? "true" : "false",
       (unsigned)s.bmp_chip_id, (unsigned long)s.bmp_fail_count,
       bmpErrStr(s.last_bmp_err), bmp_temp_str, delta_str, bmp_p_str,
       bmp_slp_str, bmp_alt_str, BMP280_REF_NAME, BMP280_REF_ELEVATION_M,
-      s.oled_ok ? "true" : "false", s.last_reset_reason,
-      resetReasonStr(s.last_reset_reason), (unsigned long)(millis() / 1000UL),
-      (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(),
+      s.oled_ok ? "true" : "false", isOtaInProgress() ? "true" : "false",
+      s.last_reset_reason, resetReasonStr(s.last_reset_reason),
+      (unsigned long)(millis() / 1000UL), (unsigned long)ESP.getFreeHeap(),
+      (unsigned long)ESP.getMinFreeHeap(),
       (unsigned)uxQueueMessagesWaiting(g_alert_queue),
       (unsigned)uxQueueMessagesWaiting(g_telem_queue),
       (unsigned long)s.sent_events, (unsigned long)s.failed_posts,
@@ -1272,14 +1612,15 @@ static void executeCommand(const char *raw_cmd, char *resp_out,
   if (strcasecmp(raw_cmd, "status") == 0 || strcasecmp(raw_cmd, "diag") == 0) {
     formatStatusJson(resp_out, resp_len);
   } else if (strcasecmp(raw_cmd, "reboot") == 0) {
-    if (!g_reboot_pending) {
-      uint32_t now = millis();
-      g_reboot_pending = true;
-      g_reboot_min_ms = now + 500;  // Ensure HTTP/Serial reply flushes
-      g_reboot_max_ms = now + 2000; // Best-effort window for system.reboot POST
+    RebootResult r = scheduleReboot(500, 2000, false);
+    if (r == REBOOT_SCHEDULED) {
       LOGW("CMD", "Manual reboot scheduled.");
       emitEvent("system.reboot", "warn", "{\"reason\":\"manual_cmd\"}");
       snprintf(resp_out, resp_len, "{\"ok\":true,\"action\":\"rebooting\"}");
+    } else if (r == REBOOT_BLOCKED_OTA) {
+      LOGW("CMD", "Manual reboot blocked: OTA in progress.");
+      snprintf(resp_out, resp_len,
+               "{\"ok\":false,\"error\":\"ota_in_progress\"}");
     } else {
       snprintf(resp_out, resp_len,
                "{\"ok\":true,\"action\":\"reboot_already_scheduled\"}");
@@ -1292,39 +1633,232 @@ static void executeCommand(const char *raw_cmd, char *resp_out,
 #endif
 
 #if ENABLE_HTTP_SERVER
-static bool isAuthorizedHttp() {
+static bool isAuthorizedHttpReq(httpd_req_t *req) {
   if (!REQUIRE_HTTP_AUTH)
     return true;
-  if (!g_server.hasHeader("Authorization"))
+  size_t hdr_len = httpd_req_get_hdr_value_len(req, "Authorization");
+  if (hdr_len == 0 || hdr_len >= 160)
+    return false;
+  char hdr[160];
+  if (httpd_req_get_hdr_value_str(req, "Authorization", hdr, sizeof(hdr)) !=
+      ESP_OK)
     return false;
   char expected[160];
   snprintf(expected, sizeof(expected), "Bearer %s", LOGGER_TOKEN);
-  return g_server.header("Authorization").equals(expected);
+  return strcmp(hdr, expected) == 0;
 }
 
-static void registerHttpRoutes() {
-  const char *hdrs[] = {"Authorization"};
-  g_server.collectHeaders(hdrs, 1);
+static esp_err_t sendJsonResp(httpd_req_t *req, const char *status,
+                              const char *json, bool close_conn = false) {
+  httpd_resp_set_status(req, status);
+  httpd_resp_set_type(req, "application/json");
+  if (close_conn) {
+    httpd_resp_set_hdr(req, "Connection", "close");
+  }
+  return httpd_resp_send(req, json, HTTPD_RESP_USE_STRLEN);
+}
 
-  g_server.on("/health", HTTP_GET, []() {
-    g_server.send(200, "application/json", "{\"ok\":true}");
-  });
-  g_server.on("/status", HTTP_GET, []() {
-    char buf[1024];
-    formatStatusJson(buf, sizeof(buf));
-    g_server.send(200, "application/json", buf);
-  });
-  g_server.on("/reboot", HTTP_POST, []() {
-    if (!isAuthorizedHttp()) {
-      g_server.send(401, "application/json",
-                    "{\"ok\":false,\"error\":\"unauthorized\"}");
-      return;
+static esp_err_t httpHealthHandler(httpd_req_t *req) {
+  return sendJsonResp(req, "200 OK", "{\"ok\":true}");
+}
+
+static esp_err_t httpStatusHandler(httpd_req_t *req) {
+  char buf[1024];
+  formatStatusJson(buf, sizeof(buf));
+  return sendJsonResp(req, "200 OK", buf);
+}
+
+static esp_err_t httpRebootHandler(httpd_req_t *req) {
+  if (!isAuthorizedHttpReq(req)) {
+    return sendJsonResp(req, "401 Unauthorized",
+                        "{\"ok\":false,\"error\":\"unauthorized\"}", true);
+  }
+  char buf[128];
+  executeCommand("reboot", buf, sizeof(buf));
+  const char *status = (strstr(buf, "\"ota_in_progress\"") != nullptr)
+                           ? "409 Conflict"
+                           : "200 OK";
+  return sendJsonResp(req, status, buf, true);
+}
+
+#if ENABLE_OTA
+static esp_err_t httpUpdateHandler(httpd_req_t *req) {
+  // 1. Authenticate BEFORE reading any body bytes or touching flash
+  if (!isAuthorizedHttpReq(req)) {
+    return sendJsonResp(req, "401 Unauthorized",
+                        "{\"ok\":false,\"error\":\"unauthorized\"}", true);
+  }
+
+  // 2. Expect raw binary body (curl --data-binary @firmware.bin)
+  char ctype[64] = "";
+  if (httpd_req_get_hdr_value_len(req, "Content-Type") > 0) {
+    httpd_req_get_hdr_value_str(req, "Content-Type", ctype, sizeof(ctype));
+    if (strncasecmp(ctype, "multipart/", 10) == 0) {
+      return sendJsonResp(req, "415 Unsupported Media Type",
+                          "{\"ok\":false,\"error\":\"use_raw_binary_body\"}",
+                          true);
     }
-    char buf[128];
-    executeCommand("reboot", buf, sizeof(buf));
-    g_server.send(200, "application/json", buf);
-  });
-  g_server.begin();
+  }
+
+  if (req->content_len <= 0) {
+    return sendJsonResp(req, "400 Bad Request",
+                        "{\"ok\":false,\"error\":\"missing_or_empty_body\"}",
+                        true);
+  }
+  size_t total_len = (size_t)req->content_len;
+  if (total_len > ESP.getFreeSketchSpace()) {
+    return sendJsonResp(req, "413 Payload Too Large",
+                        "{\"ok\":false,\"error\":\"firmware_too_large\"}",
+                        true);
+  }
+
+  // 3. Atomically claim OTA slot under g_state_mux
+  if (!tryBeginOta()) {
+    return sendJsonResp(req, "409 Conflict",
+                        "{\"ok\":false,\"error\":\"ota_busy\"}", true);
+  }
+  vTaskDelay(pdMS_TO_TICKS(
+      50)); // Let sensor/telemetry/display settle out of active ops
+
+  LOGI("OTA", "Update started (%lu bytes).", (unsigned long)total_len);
+  if (!Update.begin(total_len, U_FLASH)) {
+    char resp[128];
+    snprintf(resp, sizeof(resp), "{\"ok\":false,\"error\":\"%s\"}",
+             Update.errorString());
+    LOGE("OTA", "Update.begin failed: %s", Update.errorString());
+    setOtaInProgress(false);
+    emitEvent("system.ota_failed", "warn", "{\"reason\":\"begin_error\"}");
+    return sendJsonResp(req, "500 Internal Server Error", resp, true);
+  }
+
+  uint8_t *buf = (uint8_t *)malloc(OTA_CHUNK_SIZE);
+  if (!buf) {
+    Update.abort();
+    setOtaInProgress(false);
+    emitEvent("system.ota_failed", "warn", "{\"reason\":\"oom\"}");
+    return sendJsonResp(req, "500 Internal Server Error",
+                        "{\"ok\":false,\"error\":\"out_of_memory\"}", true);
+  }
+
+  // 4. Stream body with socket recv timeout (5s) + total elapsed cap (90s)
+  uint32_t start_ms = millis();
+  size_t remaining = total_len;
+  size_t total_written = 0;
+
+  while (remaining > 0) {
+    if ((uint32_t)(millis() - start_ms) > OTA_TIMEOUT_MS) {
+      LOGW("OTA", "Upload exceeded %lums; aborting.",
+           (unsigned long)OTA_TIMEOUT_MS);
+      free(buf);
+      Update.abort();
+      setOtaInProgress(false);
+      emitEvent("system.ota_failed", "warn", "{\"reason\":\"timeout\"}");
+      return sendJsonResp(req, "408 Request Timeout",
+                          "{\"ok\":false,\"error\":\"upload_timeout\"}", true);
+    }
+
+    size_t want = remaining < OTA_CHUNK_SIZE ? remaining : OTA_CHUNK_SIZE;
+    int received = httpd_req_recv(req, (char *)buf, want);
+    if (received == HTTPD_SOCK_ERR_TIMEOUT) {
+      LOGW("OTA", "Socket recv timed out at %lu/%lu bytes; aborting.",
+           (unsigned long)total_written, (unsigned long)total_len);
+      free(buf);
+      Update.abort();
+      setOtaInProgress(false);
+      emitEvent("system.ota_failed", "warn", "{\"reason\":\"recv_timeout\"}");
+      return sendJsonResp(req, "408 Request Timeout",
+                          "{\"ok\":false,\"error\":\"recv_timeout\"}", true);
+    }
+    if (received <= 0) {
+      LOGW("OTA", "Socket recv failed (%d) at %lu/%lu bytes; aborting.",
+           received, (unsigned long)total_written, (unsigned long)total_len);
+      free(buf);
+      Update.abort();
+      setOtaInProgress(false);
+      emitEvent("system.ota_failed", "warn", "{\"reason\":\"recv_error\"}");
+      return sendJsonResp(req, "400 Bad Request",
+                          "{\"ok\":false,\"error\":\"recv_error\"}", true);
+    }
+
+    size_t written = Update.write(buf, (size_t)received);
+    if (written != (size_t)received) {
+      char resp[128];
+      snprintf(resp, sizeof(resp), "{\"ok\":false,\"error\":\"%s\"}",
+               Update.errorString());
+      LOGE("OTA", "Update.write failed at %lu bytes: %s",
+           (unsigned long)total_written, Update.errorString());
+      free(buf);
+      Update.abort();
+      setOtaInProgress(false);
+      emitEvent("system.ota_failed", "warn", "{\"reason\":\"write_error\"}");
+      return sendJsonResp(req, "500 Internal Server Error", resp, true);
+    }
+
+    remaining -= (size_t)received;
+    total_written += written;
+  }
+
+  free(buf);
+
+  // 5. Finalize image & commit reboot BEFORE sending response
+  if (!Update.end(true)) {
+    char resp[128];
+    snprintf(resp, sizeof(resp), "{\"ok\":false,\"error\":\"%s\"}",
+             Update.errorString());
+    LOGE("OTA", "Update.end failed: %s", Update.errorString());
+    Update.abort();
+    setOtaInProgress(false);
+    emitEvent("system.ota_failed", "warn", "{\"reason\":\"end_error\"}");
+    return sendJsonResp(req, "500 Internal Server Error", resp, true);
+  }
+
+  scheduleReboot(500, 1000, true); // Guaranteed under portMAX_DELAY; keep
+                                   // ota_in_progress=true until restart
+  LOGI("OTA", "Update complete (%lu bytes). Reboot scheduled.",
+       (unsigned long)total_written);
+
+  char resp[128];
+  snprintf(resp, sizeof(resp),
+           "{\"ok\":true,\"bytes\":%lu,\"action\":\"rebooting\"}",
+           (unsigned long)total_written);
+  return sendJsonResp(req, "200 OK", resp, true);
+}
+#endif
+
+static void startHttpServer() {
+  httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
+  cfg.server_port = 80;
+  cfg.task_priority = 2;
+  cfg.stack_size = 8192;
+  cfg.core_id = 0;
+  cfg.max_uri_handlers = 4;
+  cfg.recv_wait_timeout = HTTPD_IO_TIMEOUT_SEC;
+  cfg.send_wait_timeout = HTTPD_IO_TIMEOUT_SEC;
+  cfg.lru_purge_enable = true;
+
+  esp_err_t err = httpd_start(&g_httpd, &cfg);
+  if (err != ESP_OK) {
+    LOGE("HTTPD", "httpd_start failed: %s", esp_err_to_name(err));
+    g_httpd = nullptr;
+    return;
+  }
+
+  const httpd_uri_t uri_health = {"/health", HTTP_GET, httpHealthHandler,
+                                  nullptr};
+  const httpd_uri_t uri_status = {"/status", HTTP_GET, httpStatusHandler,
+                                  nullptr};
+  const httpd_uri_t uri_reboot = {"/reboot", HTTP_POST, httpRebootHandler,
+                                  nullptr};
+  httpd_register_uri_handler(g_httpd, &uri_health);
+  httpd_register_uri_handler(g_httpd, &uri_status);
+  httpd_register_uri_handler(g_httpd, &uri_reboot);
+#if ENABLE_OTA
+  const httpd_uri_t uri_update = {"/update", HTTP_POST, httpUpdateHandler,
+                                  nullptr};
+  httpd_register_uri_handler(g_httpd, &uri_update);
+#endif
+  LOGI("HTTPD", "esp_http_server started on port 80 (recv_timeout=%lus).",
+       (unsigned long)HTTPD_IO_TIMEOUT_SEC);
 }
 #endif
 
@@ -1375,6 +1909,7 @@ static void sensorTask(void *) {
   uint32_t bmp_bus_epoch = 0;
   uint8_t bmp_chip_id = 0;
   uint32_t bmp_consec_fails = 0;
+  uint32_t bmp_busy_skips = 0;
   bool bmp_fault_reported = false;
   uint32_t last_bmp_sent_epoch = 0;
   uint32_t last_bmp_report_ms = 0;
@@ -1383,6 +1918,11 @@ static void sensorTask(void *) {
 
   for (;;) {
     esp_task_wdt_reset();
+
+    if (isOtaInProgress()) {
+      vTaskDelay(pdMS_TO_TICKS(200));
+      continue;
+    }
 
     // ------------------------------------------------------------------
     // 1. Poll DHT22 (GPIO 5 open-drain — does NOT hold g_i2c_mux)
@@ -1472,6 +2012,7 @@ static void sensorTask(void *) {
 
     if (bmp_ok_now) {
       bmp_consec_fails = 0;
+      bmp_busy_skips = 0;
       if (bmp_fault_reported) {
         bmp_fault_reported = false;
         bmp_just_recovered = true;
@@ -1491,13 +2032,20 @@ static void sensorTask(void *) {
         temp_delta_c = bmp_med_t - dht_med_t_last;
       }
     } else if (bmp_err != BMP_ERR_BUS_BUSY) {
+      bmp_busy_skips = 0;
       bmp_consec_fails++;
       if (bmp_consec_fails == BMP_FAIL_ALERT_THRESHOLD && !bmp_fault_reported) {
         bmp_fault_reported = true;
         bmp_just_faulted = true;
       }
     } else {
-      LOGD("BMP280", "I2C mutex busy; skipped poll.");
+      bmp_busy_skips++;
+      LOGD("BMP280", "I2C mutex busy; skipped poll (%lu).",
+           (unsigned long)bmp_busy_skips);
+      if (bmp_busy_skips == BMP_BUSY_FAULT_THRESHOLD && !bmp_fault_reported) {
+        bmp_fault_reported = true;
+        bmp_just_faulted = true;
+      }
     }
 
     // ------------------------------------------------------------------
@@ -1588,6 +2136,12 @@ static void sensorTask(void *) {
           g_state.bmp_fault = true;
           g_state.temp_delta_c = NAN;
         }
+      } else if (bmp_busy_skips >= BMP_BUSY_FAULT_THRESHOLD) {
+        g_state.bmp_ok = false;
+        g_state.bmp_fail_count = bmp_busy_skips;
+        g_state.last_bmp_err = BMP_ERR_BUS_BUSY;
+        g_state.bmp_fault = true;
+        g_state.temp_delta_c = NAN;
       }
 
       wifi_up = g_state.wifi_up;
@@ -1696,15 +2250,31 @@ static void displayTask(void *) {
   uint32_t last_contrast_ms = millis();
   uint32_t last_orbit_ms = millis();
   uint32_t last_anim_ms = millis();
+  uint32_t page_start_ms = millis();
 
   uint8_t ack_fails = 0;
   uint8_t frame = 0;
   size_t orbit_idx = 0;
   bool swap_rows = false;
+  bool show_pressure = false;
+  bool ota_drawn = false;
   bool anim_active = false;
+  bool invert_pending = false;
   int anim_step = 0;
   float eased_temp_lvl = 0.0f;
   float eased_hum_lvl = 0.0f;
+  float eased_press_lvl = 0.0f;
+
+  bool last_page_was_press = false;
+  bool last_p_fault = false;
+  bool last_p_valid = false;
+  int last_p_tenths = 0;
+  int last_p_lvl_q = -1;
+  int8_t last_p_dx = 0;
+  int8_t last_p_dy = 0;
+  uint32_t last_p_fails = 0;
+  uint8_t last_p_err = 0;
+  uint8_t last_p_blink = 0;
 
   for (;;) {
     esp_task_wdt_reset();
@@ -1726,6 +2296,10 @@ static void displayTask(void *) {
         }
         if (oled_ready) {
           ack_fails = 0;
+          show_pressure = false;
+          last_page_was_press = false;
+          invert_pending = false;
+          page_start_ms = now;
           LOGI("OLED", "SSD1306 recovered.");
         }
       }
@@ -1749,6 +2323,8 @@ static void displayTask(void *) {
       if (bus_reset) {
         oled_ready = false;
         anim_active = false;
+        invert_pending = false;
+        last_page_was_press = false;
         last_retry_ms = now - OLED_RETRY_MS; // Re-init immediately on next pass
         continue;
       }
@@ -1758,6 +2334,8 @@ static void displayTask(void *) {
           LOGW("OLED", "I2C ACK lost; scheduling re-init.");
           oled_ready = false;
           anim_active = false;
+          invert_pending = false;
+          last_page_was_press = false;
           if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(50)) == pdTRUE) {
             g_state.oled_ok = false;
             xSemaphoreGive(g_state_mux);
@@ -1796,11 +2374,24 @@ static void displayTask(void *) {
       anim_step = 0;
     }
 
+    uint32_t page_dur_ms =
+        show_pressure ? OLED_PRESS_PAGE_MS : OLED_ENV_PAGE_MS;
+    if (!anim_active && (now - page_start_ms >= page_dur_ms)) {
+      show_pressure = !show_pressure;
+      page_start_ms = now;
+    }
+
     bool has_reading = false, sensor_fault = false;
     int temp_floor_c = 0;
     float hum_pct = 0.0f;
     uint32_t fail_count = 0;
     DhtErr dht_err = DHT_OK;
+
+    bool bmp_has_reading = false, bmp_fault = false;
+    float bmp_pressure_hpa = NAN;
+    uint32_t bmp_fail_count = 0;
+    BmpErr bmp_err = BMP_OK;
+    bool ota_active = isOtaInProgress();
 
     if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
       has_reading = g_state.has_reading;
@@ -1809,7 +2400,38 @@ static void displayTask(void *) {
       hum_pct = g_state.hum_pct;
       fail_count = g_state.sensor_fail_count;
       dht_err = g_state.last_dht_err;
+
+      bmp_has_reading = g_state.bmp_has_reading;
+      bmp_fault = g_state.bmp_fault;
+      bmp_pressure_hpa = g_state.bmp_pressure_hpa;
+      bmp_fail_count = g_state.bmp_fail_count;
+      bmp_err = g_state.last_bmp_err;
       xSemaphoreGive(g_state_mux);
+    }
+
+    if (ota_active) {
+      if (!ota_drawn) {
+        anim_active = false;
+        invert_pending = false;
+        last_page_was_press = false;
+        composeOtaFrame(ORBIT_TABLE[orbit_idx].dx, ORBIT_TABLE[orbit_idx].dy);
+        if (xSemaphoreTake(g_i2c_mux, pdMS_TO_TICKS(I2C_MUX_DISPLAY_WAIT_MS)) ==
+            pdTRUE) {
+          if (g_i2c_bus_ready && oled_bus_epoch == g_i2c_bus_epoch) {
+            g_oled.invertDisplay(false);
+            g_oled.display();
+            ota_drawn = true;
+          } else {
+            oled_ready = false;
+          }
+          xSemaphoreGive(g_i2c_mux);
+        }
+      }
+      vTaskDelay(pdMS_TO_TICKS(OLED_FRAME_MS));
+      continue;
+    } else if (ota_drawn) {
+      ota_drawn = false;
+      page_start_ms = now;
     }
 
     float target_t = has_reading
@@ -1817,9 +2439,14 @@ static void displayTask(void *) {
                                    (TEMP_GAUGE_MAX_C - TEMP_GAUGE_MIN_C))
                          : 0.0f;
     float target_h = has_reading ? clamp01(hum_pct / 100.0f) : 0.0f;
+    float target_p = (bmp_has_reading && isfinite(bmp_pressure_hpa))
+                         ? clamp01((bmp_pressure_hpa - PRESS_GAUGE_MIN_HPA) /
+                                   (PRESS_GAUGE_MAX_HPA - PRESS_GAUGE_MIN_HPA))
+                         : 0.0f;
 
     eased_temp_lvl += (target_t - eased_temp_lvl) * 0.35f;
     eased_hum_lvl += (target_h - eased_hum_lvl) * 0.35f;
+    eased_press_lvl += (target_p - eased_press_lvl) * 0.35f;
 
     int8_t dx = ORBIT_TABLE[orbit_idx].dx;
     int8_t dy = ORBIT_TABLE[orbit_idx].dy;
@@ -1830,11 +2457,19 @@ static void displayTask(void *) {
       bool do_invert = false;
       bool clear_invert = false;
 
-      if (sensor_fault)
-        composeErrorFrame(fail_count, dht_err, frame, dx, dy);
-      else
-        composeEnvFrame(has_reading, temp_floor_c, hum_pct, eased_temp_lvl,
-                        eased_hum_lvl, frame, dx, dy, swap_rows);
+      if (show_pressure) {
+        if (bmp_fault)
+          composeBmpErrorFrame(bmp_fail_count, bmp_err, frame, dx, dy);
+        else
+          composePressureFrame(bmp_has_reading, bmp_pressure_hpa,
+                               eased_press_lvl, dx, dy);
+      } else {
+        if (sensor_fault)
+          composeErrorFrame(fail_count, dht_err, frame, dx, dy);
+        else
+          composeEnvFrame(has_reading, temp_floor_c, hum_pct, eased_temp_lvl,
+                          eased_hum_lvl, frame, dx, dy, swap_rows);
+      }
 
       if (anim_step <= 10) {
         int cx = (anim_step * OLED_WIDTH) / 10;
@@ -1848,24 +2483,32 @@ static void displayTask(void *) {
         overlayCurtainMask(0, cx, cx, false);
       } else if (anim_step <= 33) {
         if (!night && anim_step == 23)
+          invert_pending = true;
+        if (invert_pending)
           do_invert = true;
       } else {
+        invert_pending = false;
         clear_invert = true;
       }
 
       if (xSemaphoreTake(g_i2c_mux, pdMS_TO_TICKS(I2C_MUX_DISPLAY_WAIT_MS)) ==
           pdTRUE) {
         if (g_i2c_bus_ready && oled_bus_epoch == g_i2c_bus_epoch) {
-          if (do_invert)
+          if (do_invert) {
             g_oled.invertDisplay(true);
-          else if (clear_invert) {
+            invert_pending = false;
+          } else if (clear_invert) {
             g_oled.invertDisplay(false);
             anim_active = false;
+            last_page_was_press = false;
+            page_start_ms = now;
           }
           g_oled.display();
         } else {
           oled_ready = false;
           anim_active = false;
+          invert_pending = false;
+          last_page_was_press = false;
         }
         xSemaphoreGive(g_i2c_mux);
         if (clear_invert && !anim_active) {
@@ -1881,17 +2524,75 @@ static void displayTask(void *) {
         continue;
       }
 
+      last_page_was_press = false;
       anim_step++;
       frame++;
       vTaskDelay(pdMS_TO_TICKS(BURN_IN_STEP_MS));
       continue;
     }
 
-    if (sensor_fault) {
-      composeErrorFrame(fail_count, dht_err, frame, dx, dy);
+    if (show_pressure) {
+      bool p_valid = bmp_has_reading && isfinite(bmp_pressure_hpa);
+      int p_tenths = p_valid ? (int)lroundf(bmp_pressure_hpa * 10.0f) : 0;
+      int p_lvl_q = (int)lroundf(eased_press_lvl * 100.0f);
+      uint8_t p_blink = (uint8_t)((frame / 2) % 2);
+
+      bool unchanged =
+          last_page_was_press && (last_p_fault == bmp_fault) &&
+          (last_p_dx == dx) && (last_p_dy == dy) &&
+          (bmp_fault
+               ? (last_p_fails == bmp_fail_count &&
+                  last_p_err == (uint8_t)bmp_err && last_p_blink == p_blink)
+               : (last_p_valid == p_valid && last_p_tenths == p_tenths &&
+                  last_p_lvl_q == p_lvl_q));
+
+      if (unchanged) {
+        frame++;
+        vTaskDelay(pdMS_TO_TICKS(OLED_FRAME_MS));
+        continue;
+      }
+
+      if (bmp_fault) {
+        composeBmpErrorFrame(bmp_fail_count, bmp_err, frame, dx, dy);
+      } else {
+        composePressureFrame(bmp_has_reading, bmp_pressure_hpa, eased_press_lvl,
+                             dx, dy);
+      }
+
+      if (xSemaphoreTake(g_i2c_mux, pdMS_TO_TICKS(I2C_MUX_DISPLAY_WAIT_MS)) ==
+          pdTRUE) {
+        if (g_i2c_bus_ready && oled_bus_epoch == g_i2c_bus_epoch) {
+          g_oled.display();
+          last_page_was_press = true;
+          last_p_fault = bmp_fault;
+          last_p_valid = p_valid;
+          last_p_tenths = p_tenths;
+          last_p_lvl_q = p_lvl_q;
+          last_p_dx = dx;
+          last_p_dy = dy;
+          last_p_fails = bmp_fail_count;
+          last_p_err = (uint8_t)bmp_err;
+          last_p_blink = p_blink;
+        } else {
+          oled_ready = false;
+          last_page_was_press = false;
+        }
+        xSemaphoreGive(g_i2c_mux);
+      } else {
+        last_page_was_press = false;
+      }
+
+      frame++;
+      vTaskDelay(pdMS_TO_TICKS(OLED_FRAME_MS));
+      continue;
     } else {
-      composeEnvFrame(has_reading, temp_floor_c, hum_pct, eased_temp_lvl,
-                      eased_hum_lvl, frame, dx, dy, swap_rows);
+      last_page_was_press = false;
+      if (sensor_fault) {
+        composeErrorFrame(fail_count, dht_err, frame, dx, dy);
+      } else {
+        composeEnvFrame(has_reading, temp_floor_c, hum_pct, eased_temp_lvl,
+                        eased_hum_lvl, frame, dx, dy, swap_rows);
+      }
     }
 
     if (xSemaphoreTake(g_i2c_mux, pdMS_TO_TICKS(I2C_MUX_DISPLAY_WAIT_MS)) ==
@@ -1920,9 +2621,19 @@ static void ledTask(void *) {
     esp_task_wdt_reset();
 
     bool net_up = false;
+    bool ota_active = isOtaInProgress();
     if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(50)) == pdTRUE) {
       net_up = g_state.internet_up;
       xSemaphoreGive(g_state_mux);
+    }
+
+    if (ota_active) {
+      if (last_mode != 3) {
+        setRGB(0, 0, LED_BRIGHTNESS); // Solid BLUE while OTA update is active
+        last_mode = 3;
+      }
+      vTaskDelay(pdMS_TO_TICKS(LED_SLICE_MS));
+      continue;
     }
 
     if (net_up) {
@@ -1936,7 +2647,7 @@ static void ledTask(void *) {
 
     uint32_t now = millis();
     uint32_t dur = red_on ? LED_RED_ON_MS : LED_RED_OFF_MS;
-    if (last_mode == 2 || last_mode == -1) {
+    if (last_mode >= 2 || last_mode == -1) {
       red_on = true;
       phase_start_ms = now;
     } else if (now - phase_start_ms >= dur) {
@@ -2049,8 +2760,17 @@ static void serviceWifiAndNtp(bool &was_wifi_up, bool &ntp_was_synced,
       xSemaphoreGive(g_state_mux);
     }
 
-    // Manual reconnect only (WiFi.setAutoReconnect(false) prevents state races)
-    if (millis() - last_wifi_try_ms >= wifi_backoff_ms) {
+    // Manual reconnect only (WiFi.setAutoReconnect(false) prevents state
+    // races). Avoid interrupting an active association or DHCP handshake until
+    // WIFI_ASSOC_GRACE_MS elapses.
+    wl_status_t st = WiFi.status();
+    bool assoc_in_flight =
+        (st == WL_IDLE_STATUS) ||
+        (st == WL_CONNECTED && local_ip == IPAddress(0, 0, 0, 0));
+    uint32_t wait_ms = assoc_in_flight
+                           ? max<uint32_t>(wifi_backoff_ms, WIFI_ASSOC_GRACE_MS)
+                           : wifi_backoff_ms;
+    if (!isOtaInProgress() && (millis() - last_wifi_try_ms >= wait_ms)) {
       last_wifi_try_ms = millis();
       if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
         g_state.net_reconfiguring = true;
@@ -2092,6 +2812,7 @@ static void netWatchdogTask(void *) {
   bool was_wifi_up = false;
   bool ntp_was_synced = isTimeSynced();
   bool ever_online = false;
+  bool internet_now = false;
   uint8_t consec_fails = 0;
   size_t last_good_target = 0;
   uint32_t first_fail_ms = 0;
@@ -2101,11 +2822,16 @@ static void netWatchdogTask(void *) {
 
   for (;;) {
     esp_task_wdt_reset();
+    if (isOtaInProgress()) {
+      vTaskDelay(pdMS_TO_TICKS(200));
+      continue;
+    }
     serviceWifiAndNtp(was_wifi_up, ntp_was_synced, wifi_backoff_ms,
-                      last_wifi_try_ms, last_ntp_kick_ms, ever_online);
+                      last_wifi_try_ms, last_ntp_kick_ms, internet_now);
 
     uint32_t probe_rtt_ms = 0;
     if (probeInternetOnce(last_good_target, &probe_rtt_ms)) {
+      internet_now = true;
       if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
         g_state.internet_up = true;
         xSemaphoreGive(g_state_mux);
@@ -2143,6 +2869,7 @@ static void netWatchdogTask(void *) {
       continue;
     }
 
+    internet_now = false;
     if (!ever_online) {
       if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
         g_state.internet_up = false;
@@ -2168,8 +2895,13 @@ static void netWatchdogTask(void *) {
          (unsigned long)OUTAGE_CONFIRM_WAIT_MS);
     uint32_t grace_end = millis() + OUTAGE_CONFIRM_WAIT_MS;
     bool recovered = false;
+    bool paused_for_ota = false;
     while ((int32_t)(millis() - grace_end) < 0) {
       esp_task_wdt_reset();
+      if (isOtaInProgress()) {
+        paused_for_ota = true;
+        break;
+      }
       serviceWifiAndNtp(was_wifi_up, ntp_was_synced, wifi_backoff_ms,
                         last_wifi_try_ms, last_ntp_kick_ms, false);
       if (probeInternetOnce(last_good_target)) {
@@ -2178,9 +2910,14 @@ static void netWatchdogTask(void *) {
       }
       vTaskDelay(pdMS_TO_TICKS(300));
     }
+    if (paused_for_ota) {
+      consec_fails = 0;
+      continue;
+    }
     if (recovered) {
       LOGI("NET", "Transient recovered during grace period.");
       consec_fails = 0;
+      internet_now = true;
       continue;
     }
 
@@ -2191,8 +2928,14 @@ static void netWatchdogTask(void *) {
     }
     emitEvent("net.lost", "warn", "{\"source\":\"probe\"}");
 
-    while (!probeInternetOnce(last_good_target, &probe_rtt_ms)) {
+    while (true) {
       esp_task_wdt_reset();
+      if (isOtaInProgress()) {
+        vTaskDelay(pdMS_TO_TICKS(200));
+        continue;
+      }
+      if (probeInternetOnce(last_good_target, &probe_rtt_ms))
+        break;
       serviceWifiAndNtp(was_wifi_up, ntp_was_synced, wifi_backoff_ms,
                         last_wifi_try_ms, last_ntp_kick_ms, false);
       vTaskDelay(pdMS_TO_TICKS(OUTAGE_REBOUND_POLL_MS));
@@ -2200,6 +2943,7 @@ static void netWatchdogTask(void *) {
 
     uint32_t downtime_s = (millis() - first_fail_ms) / 1000UL;
     consec_fails = 0;
+    internet_now = true;
     if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
       g_state.internet_up = true;
       xSemaphoreGive(g_state_mux);
@@ -2225,6 +2969,8 @@ static void netWatchdogTask(void *) {
 
 // --- TASK E: Dual-Queue EveLog Streamer (Alerts First, Retry Transients) ---
 static bool isWifiReadyForPost() {
+  if (isOtaInProgress() || WiFi.status() != WL_CONNECTED)
+    return false;
   bool ready = false;
   if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(50)) == pdTRUE) {
     ready = g_state.wifi_up && !g_state.net_reconfiguring &&
@@ -2242,12 +2988,15 @@ static void telemetryTask(void *) {
   EventItem item;
   QueueHandle_t last_q = nullptr;
   uint8_t retries = 0;
+  uint8_t srv_err_retries = 0;
+  bool poison_drop_used = false;
 
   for (;;) {
     esp_task_wdt_reset();
 
     if (!isWifiReadyForPost()) {
       retries = 0;
+      srv_err_retries = 0;
       vTaskDelay(pdMS_TO_TICKS(300));
       continue;
     }
@@ -2261,18 +3010,21 @@ static void telemetryTask(void *) {
       active_q = g_telem_queue;
     } else {
       retries = 0;
+      srv_err_retries = 0;
       last_q = nullptr;
       continue;
     }
 
     if (active_q != last_q) {
       retries = 0;
+      srv_err_retries = 0;
       last_q = active_q;
     }
 
     // Re-verify Wi-Fi right before opening HTTP socket
     if (!isWifiReadyForPost()) {
       retries = 0;
+      srv_err_retries = 0;
       continue;
     }
 
@@ -2297,10 +3049,17 @@ static void telemetryTask(void *) {
 
     bool delivered = (code >= 200 && code < 300);
     bool permanent = (code >= 400 && code < 500 && code != 408 && code != 429);
+    bool is_proxy_down = (code == 502 || code == 503 || code == 504 ||
+                          code == 408 || code == 429);
+    bool is_poison_cand = (code >= 500 && code < 600 && !is_proxy_down) ||
+                          (code >= 300 && code < 400);
 
     if (delivered) {
       xQueueReceive(active_q, &item, 0);
       retries = 0;
+      srv_err_retries = 0;
+      poison_drop_used =
+          false; // Backend healthy again — re-arm poison detection
       if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
         g_state.sent_events++;
         xSemaphoreGive(g_state_mux);
@@ -2309,6 +3068,7 @@ static void telemetryTask(void *) {
     } else if (permanent) {
       xQueueReceive(active_q, &item, 0);
       retries = 0;
+      srv_err_retries = 0;
       if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
         g_state.dropped_events++;
         xSemaphoreGive(g_state_mux);
@@ -2316,7 +3076,27 @@ static void telemetryTask(void *) {
       LOGE("HTTP", "Permanent HTTP %d; dropped %s event (%u bytes).", code,
            (active_q == g_alert_queue) ? "alert" : "telemetry",
            (unsigned)strlen(item.json));
+    } else if (is_poison_cand && !poison_drop_used &&
+               ++srv_err_retries >= HTTP_5XX_MAX_RETRIES) {
+      // Drop at most ONE suspected poison head event until a 2xx delivery
+      // succeeds, so a prolonged backend outage never drains the queue.
+      xQueueReceive(active_q, &item, 0);
+      retries = 0;
+      srv_err_retries = 0;
+      poison_drop_used = true;
+      if (xSemaphoreTake(g_state_mux, pdMS_TO_TICKS(100)) == pdTRUE) {
+        g_state.failed_posts++;
+        g_state.dropped_events++;
+        xSemaphoreGive(g_state_mux);
+      }
+      LOGE("HTTP",
+           "HTTP %d persisted after %u attempts; dropped 1 suspected poison %s "
+           "event (further drops paused until next 2xx).",
+           code, HTTP_5XX_MAX_RETRIES,
+           (active_q == g_alert_queue) ? "alert" : "telemetry");
     } else {
+      if (!is_poison_cand)
+        srv_err_retries = 0;
       if (retries < HTTP_BACKOFF_MAX_EXP)
         retries++;
       uint32_t backoff_ms = min<uint32_t>(1000UL << (retries - 1), 15000UL);
@@ -2336,7 +3116,8 @@ static void telemetryTask(void *) {
   }
 }
 
-// --- TASK F: Optional HTTP Server, Serial CLI & Safe Deferred Reboot ---
+// --- TASK F: Serial CLI & Safe Deferred Reboot (HTTP runs on esp_http_server
+// task) ---
 #if ENABLE_HTTP_SERVER || ENABLE_SERIAL_CLI
 static void controlTask(void *) {
   wdtRegisterCurrentTask("control");
@@ -2347,9 +3128,6 @@ static void controlTask(void *) {
 
   for (;;) {
     esp_task_wdt_reset();
-#if ENABLE_HTTP_SERVER
-    g_server.handleClient();
-#endif
 #if ENABLE_SERIAL_CLI
     while (Serial.available() > 0) {
       char c = (char)Serial.read();
@@ -2366,16 +3144,10 @@ static void controlTask(void *) {
       }
     }
 #endif
-    if (g_reboot_pending) {
-      uint32_t now = millis();
-      bool min_done = (int32_t)(now - g_reboot_min_ms) >= 0;
-      bool max_done = (int32_t)(now - g_reboot_max_ms) >= 0;
-      bool q_empty = (uxQueueMessagesWaiting(g_alert_queue) == 0);
-      if (max_done || (min_done && q_empty)) {
-        LOGW("CMD", "Executing deferred restart now.");
-        Serial.flush();
-        ESP.restart();
-      }
+    if (shouldExecuteReboot()) {
+      LOGW("CMD", "Executing deferred restart now.");
+      Serial.flush();
+      ESP.restart();
     }
 
     vTaskDelay(pdMS_TO_TICKS(25));
@@ -2403,7 +3175,7 @@ static bool createTasks() {
                               &g_task_telemetry, 0) != pdPASS)
     return false;
 #if ENABLE_HTTP_SERVER || ENABLE_SERIAL_CLI
-  if (xTaskCreatePinnedToCore(controlTask, "control", 7168, nullptr, 1,
+  if (xTaskCreatePinnedToCore(controlTask, "control", 6144, nullptr, 1,
                               &g_task_control, 0) != pdPASS)
     return false;
 #endif
@@ -2412,6 +3184,10 @@ static bool createTasks() {
 
 void setup() {
   Serial.begin(115200);
+#if ARDUINO_USB_CDC_ON_BOOT
+  Serial.setTxTimeoutMs(
+      0); // Never block tasks holding g_log_mux when USB host is absent
+#endif
   delay(2500); // Recovery window for USB CDC before Wi-Fi starts
 
 #if defined(CONFIG_BT_ENABLED) && CONFIG_BT_ENABLED
@@ -2454,22 +3230,22 @@ void setup() {
   startWifiSta();
 
 #if ENABLE_HTTP_SERVER
-  registerHttpRoutes();
+  startHttpServer();
 #endif
   initWatchdog();
 
   LOGI("BOOT",
-       "Started %s | url=%s | baro=BMP280(0x%02X, ref=%s %.0fm) | reset=%d "
-       "(%s) | free_heap=%lu",
-       DEVICE_ID, LOGGER_URL, BMP280_ADDR, BMP280_REF_NAME,
+       "Started %s fw=%s | url=%s | baro=BMP280(0x%02X, ref=%s %.0fm) | "
+       "reset=%d (%s) | free_heap=%lu",
+       DEVICE_ID, FW_VERSION, LOGGER_URL, BMP280_ADDR, BMP280_REF_NAME,
        BMP280_REF_ELEVATION_M, reset_reason, resetReasonStr(reset_reason),
        (unsigned long)ESP.getFreeHeap());
 
   char boot_data[144];
   snprintf(boot_data, sizeof(boot_data),
-           "{\"reset_reason\":%d,\"reset_name\":\"%s\",\"free_heap\":%lu,\"min_"
-           "free_heap\":%lu}",
-           reset_reason, resetReasonStr(reset_reason),
+           "{\"fw_version\":\"%s\",\"reset_reason\":%d,\"reset_name\":\"%s\","
+           "\"free_heap\":%lu,\"min_free_heap\":%lu}",
+           FW_VERSION, reset_reason, resetReasonStr(reset_reason),
            (unsigned long)ESP.getFreeHeap(),
            (unsigned long)ESP.getMinFreeHeap());
   emitEvent("system.boot", "info", boot_data);
