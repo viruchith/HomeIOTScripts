@@ -7,7 +7,7 @@
 * **Hardware:** 38-Pin ESP32-WROOM-32 (`No FS 4MB (2MB APP x2)` partition scheme for OTA)
 * **Timezone:** IST (Asia/Kolkata, `IST-5:30`, no DST)
 * **Backend Logger:** Raspberry Pi 2B (DietPi) Rust `event-logger` (`POST /events`)
-* **Last Updated:** 2026-12-27
+* **Last Updated:** 2026-12-28
 
 ---
 
@@ -30,6 +30,8 @@
 ### Wiring / Circuit Diagram
 
 ![ESP32-WROOM 38-Pin Wiring Diagram](esp32-wroom-temperature-door-monitor-circuit.svg)
+
+> **REV 2.0 schematic notes:** Matches the 38-pin ESP32-WROOM-32 DevKit physical pin order (`GPIO 22` `CLK`, `GPIO 21` `DIO`, `GPIO 25` active buzzer, `GPIO 4` DHT22 `DATA`, `GPIO 32` door switch). All rails are strictly **3.3 V logic** (do not wire sensors or the 3.3 V active buzzer to `5V`). Add a `4.7k–10kΩ` pull-up between `3V3` and `DATA` only for bare 4-pin DHT22 sensors, and avoid flash pins **`GPIO 6–11`**.
 
 ### Board Pinout Reference
 

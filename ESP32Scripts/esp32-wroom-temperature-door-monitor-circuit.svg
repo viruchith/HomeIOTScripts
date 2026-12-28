@@ -1,225 +1,311 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" font-family="ui-sans-serif, system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
+<svg id="schematic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 840" width="1240" height="840" role="img" aria-label="ESP32-WROOM-32 38-Pin Internet Temperature and Door Monitor Wiring Diagram">
   <defs>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.12" />
-    </filter>
+    <pattern id="gridMinor" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#132036" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="url(#gridMinor)"/>
+      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#1d3152" stroke-width="1.1"/>
+    </pattern>
     <style>
-      .bg { fill: #f8fafc; }
-      .board { fill: #1e293b; stroke: #0f172a; stroke-width: 2.5; }
-      .board-inner { fill: #0f172a; }
-      .pin-label { font-size: 11px; font-weight: 600; fill: #cbd5e1; }
-      .pin-label-active { font-size: 11px; font-weight: 700; fill: #ffffff; }
-      .pin-pad { fill: #64748b; stroke: #334155; stroke-width: 1; }
-      .pin-pad-active { stroke: #ffffff; stroke-width: 1.5; }
-      .card { fill: #ffffff; stroke-width: 2; rx: 8; filter: url(#shadow); }
-      .card-title { font-size: 13px; font-weight: 700; fill: #0f172a; }
-      .card-sub { font-size: 11px; font-weight: 500; fill: #475569; }
-      .wire { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-      .wire-thin { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 3; }
-      .badge-text { font-size: 10px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
-      .title { font-size: 20px; font-weight: 800; fill: #0f172a; }
-      .subtitle { font-size: 12px; font-weight: 500; fill: #64748b; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     </style>
   </defs>
 
-  
-  <rect class="bg" width="1120" height="760" />
-
-  
-  <text x="560" y="38" text-anchor="middle" class="title">ESP32-WROOM (38-Pin DEVKIT) — Wiring &amp; Pinout Diagram</text>
-  <text x="560" y="58" text-anchor="middle" class="subtitle">TM1637 (CLK: 22, DIO: 21) • Buzzer (GPIO 25) • DHT22 (GPIO 4) • Door Reed Switch (GPIO 32, INPUT_PULLUP)</text>
-
-  
-  
-  
-  <g transform="translate(460, 90)">
-    
-    <polygon class="board" points="20,0 180,0 200,20 200,600 0,600 0,20" filter="url(#shadow)" />
-    
-    <rect x="70" y="582" width="60" height="24" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="1.5" />
-    <text x="100" y="598" text-anchor="middle" font-size="9" font-weight="700" fill="#1e293b">USB</text>
-    
-    <rect x="42" y="18" width="116" height="82" rx="6" fill="#334155" stroke="#475569" stroke-width="1.5" />
-    <text x="100" y="52" text-anchor="middle" font-size="13" font-weight="800" fill="#e2e8f0">ESP32</text>
-    <text x="100" y="70" text-anchor="middle" font-size="11" font-weight="600" fill="#94a3b8">DEVKIT 38-PIN</text>
-
-    
-    
-    <circle cx="12" cy="120" r="6" class="pin-pad-active" fill="#ef4444" /><text x="24" y="124" class="pin-label-active">3.3V</text>
-    
-    <circle cx="12" cy="145" r="5" class="pin-pad" /><text x="24" y="149" class="pin-label">EN</text>
-    
-    <circle cx="12" cy="170" r="5" class="pin-pad" /><text x="24" y="174" class="pin-label">SVP (36)</text>
-    
-    <circle cx="12" cy="195" r="5" class="pin-pad" /><text x="24" y="199" class="pin-label">SVN (39)</text>
-    
-    <circle cx="12" cy="220" r="5" class="pin-pad" /><text x="24" y="224" class="pin-label">P34</text>
-    
-    <circle cx="12" cy="245" r="5" class="pin-pad" /><text x="24" y="249" class="pin-label">P35</text>
-    
-    <circle cx="12" cy="270" r="6.5" class="pin-pad-active" fill="#10b981" /><text x="24" y="274" class="pin-label-active">P32</text>
-    
-    <circle cx="12" cy="295" r="5" class="pin-pad" /><text x="24" y="299" class="pin-label">P33</text>
-    
-    <circle cx="12" cy="320" r="6.5" class="pin-pad-active" fill="#f59e0b" /><text x="24" y="324" class="pin-label-active">P25</text>
-    
-    <circle cx="12" cy="345" r="5" class="pin-pad" /><text x="24" y="349" class="pin-label">P26</text>
-    
-    <circle cx="12" cy="370" r="5" class="pin-pad" /><text x="24" y="374" class="pin-label">P27</text>
-    
-    <circle cx="12" cy="395" r="5" class="pin-pad" /><text x="24" y="399" class="pin-label">P14</text>
-    
-    <circle cx="12" cy="420" r="5" class="pin-pad" /><text x="24" y="424" class="pin-label">P12</text>
-    
-    <circle cx="12" cy="445" r="6.5" class="pin-pad-active" fill="#334155" /><text x="24" y="449" class="pin-label-active">GND</text>
-    
-    <circle cx="12" cy="470" r="5" class="pin-pad" /><text x="24" y="474" class="pin-label">P13</text>
-    
-    <circle cx="12" cy="495" r="5" class="pin-pad" /><text x="24" y="499" class="pin-label">SD2 (9)</text>
-    
-    <circle cx="12" cy="520" r="5" class="pin-pad" /><text x="24" y="524" class="pin-label">SD3 (10)</text>
-    
-    <circle cx="12" cy="545" r="5" class="pin-pad" /><text x="24" y="549" class="pin-label">CMD (11)</text>
-    
-    <circle cx="12" cy="570" r="6" class="pin-pad-active" fill="#dc2626" /><text x="24" y="574" class="pin-label-active">5V</text>
-
-    
-    
-    <circle cx="188" cy="120" r="6.5" class="pin-pad-active" fill="#334155" /><text x="176" y="124" text-anchor="end" class="pin-label-active">GND</text>
-    
-    <circle cx="188" cy="145" r="5" class="pin-pad" /><text x="176" y="149" text-anchor="end" class="pin-label">P23</text>
-    
-    <circle cx="188" cy="170" r="6.5" class="pin-pad-active" fill="#3b82f6" /><text x="176" y="174" text-anchor="end" class="pin-label-active">P22</text>
-    
-    <circle cx="188" cy="195" r="5" class="pin-pad" /><text x="176" y="199" text-anchor="end" class="pin-label">TX (1)</text>
-    
-    <circle cx="188" cy="220" r="5" class="pin-pad" /><text x="176" y="224" text-anchor="end" class="pin-label">RX (3)</text>
-    
-    <circle cx="188" cy="245" r="6.5" class="pin-pad-active" fill="#06b6d4" /><text x="176" y="249" text-anchor="end" class="pin-label-active">P21</text>
-    
-    <circle cx="188" cy="270" r="6.5" class="pin-pad-active" fill="#334155" /><text x="176" y="274" text-anchor="end" class="pin-label-active">GND</text>
-    
-    <circle cx="188" cy="295" r="5" class="pin-pad" /><text x="176" y="299" text-anchor="end" class="pin-label">P19</text>
-    
-    <circle cx="188" cy="320" r="5" class="pin-pad" /><text x="176" y="324" text-anchor="end" class="pin-label">P18</text>
-    
-    <circle cx="188" cy="345" r="5" class="pin-pad" /><text x="176" y="349" text-anchor="end" class="pin-label">P5</text>
-    
-    <circle cx="188" cy="370" r="5" class="pin-pad" /><text x="176" y="374" text-anchor="end" class="pin-label">P17</text>
-    
-    <circle cx="188" cy="395" r="5" class="pin-pad" /><text x="176" y="399" text-anchor="end" class="pin-label">P16</text>
-    
-    <circle cx="188" cy="420" r="6.5" class="pin-pad-active" fill="#8b5cf6" /><text x="176" y="424" text-anchor="end" class="pin-label-active">P4</text>
-    
-    <circle cx="188" cy="445" r="5" class="pin-pad" /><text x="176" y="449" text-anchor="end" class="pin-label">P0</text>
-    
-    <circle cx="188" cy="470" r="5" class="pin-pad" /><text x="176" y="474" text-anchor="end" class="pin-label">P2</text>
-    
-    <circle cx="188" cy="495" r="5" class="pin-pad" /><text x="176" y="499" text-anchor="end" class="pin-label">P15</text>
-    
-    <circle cx="188" cy="520" r="5" class="pin-pad" /><text x="176" y="524" text-anchor="end" class="pin-label">SD1 (8)</text>
-    
-    <circle cx="188" cy="545" r="5" class="pin-pad" /><text x="176" y="549" text-anchor="end" class="pin-label">SD0 (7)</text>
-    
-    <circle cx="188" cy="570" r="5" class="pin-pad" /><text x="176" y="574" text-anchor="end" class="pin-label">CLK (6)</text>
+  <!-- Background & Blueprint Border -->
+  <g id="layerBg">
+    <rect width="1240" height="840" fill="#0b1220"/>
+    <rect width="1240" height="840" fill="url(#gridMajor)"/>
+    <rect x="16" y="16" width="1208" height="808" rx="10" fill="none" stroke="#1d3152" stroke-width="1.5"/>
+    <text x="38" y="42" fill="#e2e8f0" class="sans" font-size="14" font-weight="700">ESP32-WROOM-32 (38-Pin DevKit) — Wiring &amp; Pinout Diagram</text>
+    <text x="38" y="59" fill="#94a3b8" class="sans" font-size="10">TM1637 (CLK: GPIO 22, DIO: GPIO 21) · Active Buzzer (GPIO 25) · DHT22 (GPIO 4) · Door Reed Switch (GPIO 32, INPUT_PULLUP)</text>
+    <text x="1202" y="796" fill="#e2e8f0" text-anchor="end" class="mono" font-size="10.5" font-weight="700">ESP32-WROOM-32 · esp32-hall-01</text>
+    <text x="1202" y="811" fill="#94a3b8" text-anchor="end" class="sans" font-size="9.2">REV 2.0 · 38-PIN DEVKIT · 3.3V LOGIC ONLY</text>
   </g>
 
-  
-  
-  
+  <!-- Power Rails: +3.3V top (y=92), GND bottom (y=752) -->
+  <g id="layerPowerRails">
+    <!-- +3.3V Bus Rail -->
+    <path d="M 46 92 L 1190 92" fill="none" stroke="#f43f5e" stroke-width="3.4" stroke-linecap="round"/>
+    <rect x="46" y="67" width="190" height="19" rx="5" fill="#0b1220" stroke="#f43f5e" stroke-width="1.3"/>
+    <text x="141" y="80" fill="#f43f5e" text-anchor="middle" class="mono" font-size="10" font-weight="700">+3.3V BUS RAIL (3.3V ONLY)</text>
 
-  
-  <g transform="translate(50, 290)">
-    <rect class="card" width="270" height="104" stroke="#10b981" />
-    <rect x="0" y="0" width="8" height="104" rx="4" fill="#10b981" />
-    <text x="20" y="26" class="card-title">Magnetic Door Reed Switch</text>
-    <text x="20" y="45" class="card-sub">• Wire 1 → GPIO 32 (DOOR_PIN)</text>
-    <text x="20" y="63" class="card-sub">• Wire 2 → GND</text>
-    <text x="20" y="84" font-size="10.5" font-weight="600" fill="#059669">INPUT_PULLUP: LOW = CLOSED, HIGH = OPEN</text>
+    <!-- GND Bus Rail -->
+    <path d="M 46 752 L 1190 752" fill="none" stroke="#94a3b8" stroke-width="3.4" stroke-linecap="round"/>
+    <rect x="46" y="760" width="142" height="19" rx="5" fill="#0b1220" stroke="#94a3b8" stroke-width="1.3"/>
+    <text x="117" y="773" fill="#94a3b8" text-anchor="middle" class="mono" font-size="10" font-weight="700">GND BUS RAIL (0V)</text>
+
+    <!-- ESP32 3V3 (left row 0, y=228) -> +3.3V rail -->
+    <path d="M 500 228 L 444 228 L 444 92" fill="none" stroke="#f43f5e" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="444" cy="92" r="4.5" fill="#f43f5e"/>
+
+    <!-- ESP32 GND (left row 13, y=553) -> GND rail (shifted left to x=366, clear of flash/5V labels) -->
+    <path d="M 500 553 L 366 553 L 366 752" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="366" cy="752" r="4.5" fill="#94a3b8"/>
+
+    <!-- ESP32 GND (right row 6, y=378) -> GND rail (at x=834, clear of flash label) -->
+    <path d="M 720 378 L 834 378 L 834 752" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="834" cy="752" r="4.5" fill="#94a3b8"/>
+
+    <!-- Door Reed Switch Wire 2 (GND) -> far-left drop to GND rail -->
+    <path d="M 72 378 L 46 378 L 46 752" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="46" cy="752" r="4.2" fill="#94a3b8"/>
+
+    <!-- Active Buzzer - (GND) -> GND rail -->
+    <path d="M 282 562 L 326 562 L 326 752" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="326" cy="752" r="4.2" fill="#94a3b8"/>
+
+    <!-- TM1637 VCC (left side) -> +3.3V rail -->
+    <path d="M 928 216 L 892 216 L 892 92" fill="none" stroke="#f43f5e" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="892" cy="92" r="4.5" fill="#f43f5e"/>
+
+    <!-- TM1637 GND (right side) -> GND rail -->
+    <path d="M 1152 216 L 1170 216 L 1170 752" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="1170" cy="752" r="4.5" fill="#94a3b8"/>
+
+    <!-- DHT22 VCC (right side) -> +3.3V rail -->
+    <path d="M 1152 492 L 1190 492 L 1190 92" fill="none" stroke="#f43f5e" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="1190" cy="92" r="4.5" fill="#f43f5e"/>
+
+    <!-- DHT22 GND (right side) -> GND junction on x=1170 -->
+    <path d="M 1152 564 L 1170 564" fill="none" stroke="#94a3b8" stroke-width="2.6"/>
+    <circle cx="1170" cy="564" r="5" fill="#94a3b8" stroke="#0b1220" stroke-width="1.5"/>
   </g>
-  
-  <path class="wire" stroke="#10b981" d="M 320 335 L 400 335 L 400 360 L 466 360" />
-  <path class="wire-thin" stroke="#334155" d="M 320 353 L 380 353 L 380 535 L 466 535" />
 
-  
-  <g transform="translate(50, 440)">
-    <rect class="card" width="270" height="110" stroke="#f59e0b" />
-    <rect x="0" y="0" width="8" height="110" rx="4" fill="#f59e0b" />
-    <text x="20" y="26" class="card-title">Buzzer / Driver (BUZZER_PIN)</text>
-    <text x="20" y="45" class="card-sub">• Signal / Base → GPIO 25 (P25)</text>
-    <text x="20" y="63" class="card-sub">• GND → Common GND</text>
-    <text x="20" y="81" class="card-sub">• VCC (+) → 5V (if NPN 5V driver)</text>
-    <text x="20" y="98" font-size="10" fill="#b45309">Active HIGH: Alarm &amp; Outage Beeps</text>
+  <!-- Signal Wires -->
+  <g id="layerSignalWires">
+    <!-- Door Reed Switch Wire 1 -> GPIO 32 (P32, y=378) -->
+    <path d="M 282 378 L 500 378" fill="none" stroke="#10b981" stroke-width="3"/>
+
+    <!-- Active Buzzer + -> GPIO 25 (P25, y=428) -->
+    <path d="M 282 512 L 386 512 L 386 428 L 500 428" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- TM1637 CLK -> GPIO 22 (P22, y=278) -->
+    <path d="M 720 278 L 928 278" fill="none" stroke="#3b82f6" stroke-width="3"/>
+
+    <!-- TM1637 DIO -> GPIO 21 (P21, y=353) -->
+    <path d="M 720 353 L 928 353" fill="none" stroke="#06b6d4" stroke-width="3"/>
+
+    <!-- DHT22 OUT (DATA) -> GPIO 4 (P4, y=528) with hop over right GND drop (x=834) -->
+    <path d="M 720 528 L 827 528 A 7 7 0 0 1 841 528 L 928 528" fill="none" stroke="#a855f7" stroke-width="3"/>
   </g>
-  
-  <path class="wire" stroke="#f59e0b" d="M 320 480 L 420 480 L 420 410 L 466 410" />
-  <path class="wire-thin" stroke="#334155" d="M 320 498 L 410 498 L 410 535 L 466 535" />
-  <path class="wire" stroke="#dc2626" d="M 320 516 L 395 516 L 395 660 L 466 660" />
 
-  
-  <g transform="translate(50, 180)">
-    <rect class="card" width="270" height="62" stroke="#ef4444" />
-    <rect x="0" y="0" width="8" height="62" rx="4" fill="#ef4444" />
-    <text x="20" y="25" class="card-title">3.3V Power Rail</text>
-    <text x="20" y="44" class="card-sub">Feeds TM1637 VCC &amp; DHT22 VCC (+)</text>
+  <!-- Optional DHT22 Pull-Up Resistor (for bare 4-pin sensor) -->
+  <g id="layerResistors">
+    <!-- Standard +3.3V flag so it never crosses CLK/DIO -->
+    <line x1="858" y1="440" x2="858" y2="454" stroke="#f43f5e" stroke-width="2"/>
+    <path d="M 852 440 L 864 440" stroke="#f43f5e" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="858" y="434" fill="#f43f5e" text-anchor="middle" class="mono" font-size="8.2" font-weight="700">+3.3V</text>
+    <path d="M 858 498 L 858 528" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    <circle cx="858" cy="528" r="4" fill="#a855f7"/>
+    <rect x="848" y="454" width="20" height="44" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2.5"/>
+    <path d="M 858 454 L 858 461 L 852 464 L 864 470 L 852 476 L 864 482 L 852 488 L 858 491 L 858 498" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="873" y="472" fill="#e2e8f0" class="mono" font-size="8.6" font-weight="700">4.7k–10kΩ</text>
+    <text x="873" y="484" fill="#94a3b8" class="sans" font-size="7.8">4-pin bare</text>
+    <text x="873" y="494" fill="#94a3b8" class="sans" font-size="7.8">DHT22 only</text>
   </g>
-  <path class="wire" stroke="#ef4444" d="M 320 210 L 466 210" />
 
-  
-  
-  
+  <!-- Components -->
+  <g id="layerComponents">
+    <!-- ESP32-WROOM-32 38-Pin DevKit -->
+    <rect x="500" y="132" width="220" height="584" rx="14" fill="#131e33" stroke="#475569" stroke-width="2.4"/>
+    <!-- RF Shield + Meander Antenna -->
+    <rect x="546" y="144" width="128" height="62" rx="6" fill="#293548" stroke="#64748b" stroke-width="1.5"/>
+    <rect x="562" y="148" width="96" height="22" rx="3" fill="#78350f" stroke="#d97706" stroke-width="1"/>
+    <path d="M 572 165 L 572 153 L 584 153 L 584 164 L 596 164 L 596 153 L 608 153 L 608 164 L 620 164 L 620 153 L 632 153 L 632 164 L 644 164 L 644 153" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+    <text x="610" y="186" fill="#e2e8f0" text-anchor="middle" class="mono" font-size="10.5" font-weight="700">ESP-WROOM-32</text>
+    <text x="610" y="199" fill="#94a3b8" text-anchor="middle" class="mono" font-size="7.6">DEVKIT · 38-PIN</text>
 
-  
-  <g transform="translate(800, 210)">
-    <rect class="card" width="270" height="128" stroke="#3b82f6" />
-    <rect x="0" y="0" width="8" height="128" rx="4" fill="#3b82f6" />
-    <text x="20" y="26" class="card-title">TM1637 4-Digit Display</text>
-    <text x="20" y="46" class="card-sub">• CLK → GPIO 22 (P22)</text>
-    <text x="20" y="64" class="card-sub">• DIO → GPIO 21 (P21)</text>
-    <text x="20" y="82" class="card-sub">• VCC → 3.3V (or 5V)</text>
-    <text x="20" y="100" class="card-sub">• GND → GND</text>
-    <text x="20" y="117" font-size="10" fill="#2563eb">Clock, Temp °C, "Lost" / "conn"</text>
+    <!-- Center status graphics (clear of pin labels) -->
+    <rect x="576" y="380" width="68" height="106" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+    <text x="610" y="422" fill="#cbd5e1" text-anchor="middle" class="mono" font-size="10" font-weight="700">ESP32</text>
+    <text x="610" y="436" fill="#64748b" text-anchor="middle" class="mono" font-size="7.5">DUAL-CORE</text>
+    <circle cx="595" cy="462" r="3.6" fill="#ef4444"/>
+    <text x="595" y="474" fill="#fca5a5" text-anchor="middle" class="mono" font-size="6.4">PWR</text>
+    <circle cx="625" cy="462" r="3.6" fill="#3b82f6"/>
+    <text x="625" y="474" fill="#93c5fd" text-anchor="middle" class="mono" font-size="6.4">G2</text>
+
+    <!-- EN / BOOT buttons & micro-USB -->
+    <rect x="536" y="692" width="24" height="14" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+    <circle cx="548" cy="699" r="3.2" fill="#334155"/>
+    <text x="548" y="712" fill="#64748b" text-anchor="middle" class="mono" font-size="6.6">EN</text>
+    <rect x="578" y="696" width="64" height="26" rx="5" fill="#94a3b8" stroke="#475569" stroke-width="1.6"/>
+    <rect x="586" y="704" width="48" height="9" rx="3" fill="#1e293b"/>
+    <text x="610" y="691" fill="#cbd5e1" text-anchor="middle" class="mono" font-size="7.8" font-weight="700">USB</text>
+    <rect x="660" y="692" width="24" height="14" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+    <circle cx="672" cy="699" r="3.2" fill="#334155"/>
+    <text x="672" y="712" fill="#64748b" text-anchor="middle" class="mono" font-size="6.6">BOOT</text>
+
+    <text x="610" y="734" fill="#64748b" text-anchor="middle" class="sans" font-size="8.4">Verify silkscreen on your 38-pin DevKit PCB.</text>
+
+    <!-- Magnetic Door Reed Switch (left top) -->
+    <rect x="72" y="264" width="210" height="150" rx="10" fill="#111c30" stroke="#10b981" stroke-width="2"/>
+    <text x="86" y="286" fill="#e2e8f0" class="sans" font-size="11.5" font-weight="700">Magnetic Door Switch</text>
+    <!-- Reed switch + magnet graphic -->
+    <rect x="92" y="302" width="76" height="24" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.4"/>
+    <line x1="100" y1="314" x2="128" y2="314" stroke="#10b981" stroke-width="2"/>
+    <line x1="132" y1="310" x2="160" y2="314" stroke="#10b981" stroke-width="2"/>
+    <text x="130" y="337" fill="#94a3b8" text-anchor="middle" class="mono" font-size="7.2">REED SWITCH</text>
+    <rect x="180" y="302" width="38" height="24" rx="4" fill="#dc2626" stroke="#fca5a5" stroke-width="1.2"/>
+    <text x="199" y="317" fill="#ffffff" text-anchor="middle" class="mono" font-size="8" font-weight="700">MAG</text>
+    <text x="86" y="356" fill="#34d399" class="mono" font-size="7.9" font-weight="700">INPUT_PULLUP (no polarity)</text>
+    <text x="86" y="369" fill="#94a3b8" class="mono" font-size="7.6">LOW = CLOSED · HIGH = OPEN</text>
+    <text x="272" y="382" fill="#10b981" text-anchor="end" class="mono" font-size="9" font-weight="700">WIRE 1</text>
+    <text x="82" y="382" fill="#94a3b8" text-anchor="start" class="mono" font-size="9" font-weight="700">WIRE 2 (GND)</text>
+    <text x="177" y="403" fill="#64748b" text-anchor="middle" class="sans" font-size="7.8">50 ms debounce · 180 s breach timeout</text>
+
+    <!-- 3.3V Active Buzzer (left bottom) -->
+    <rect x="72" y="468" width="210" height="136" rx="10" fill="#111c30" stroke="#f59e0b" stroke-width="2"/>
+    <text x="86" y="490" fill="#e2e8f0" class="sans" font-size="11.5" font-weight="700">Active Buzzer (2-Pin)</text>
+    <rect x="86" y="498" width="54" height="15" rx="4" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-width="1"/>
+    <text x="113" y="509" fill="#fbbf24" text-anchor="middle" class="mono" font-size="7.5" font-weight="700">3.3V MAX</text>
+    <!-- Piezo buzzer graphic -->
+    <circle cx="132" cy="548" r="24" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8"/>
+    <circle cx="132" cy="548" r="7" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+    <text x="119" y="534" fill="#fbbf24" class="mono" font-size="9" font-weight="700">+</text>
+    <path d="M 162 536 A 14 14 0 0 1 162 560" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M 169 530 A 21 21 0 0 1 169 566" fill="none" stroke="#f59e0b" stroke-width="1.3" opacity="0.6" stroke-linecap="round"/>
+    <text x="86" y="592" fill="#94a3b8" class="sans" font-size="7.8">Alarm · outage/restore · door chirps</text>
+    <text x="272" y="516" fill="#f59e0b" text-anchor="end" class="mono" font-size="9.5" font-weight="700">+ (SIG)</text>
+    <text x="272" y="566" fill="#94a3b8" text-anchor="end" class="mono" font-size="9.5" font-weight="700">- (GND)</text>
+
+    <!-- TM1637 4-Digit Display (right top) -->
+    <rect x="928" y="176" width="224" height="214" rx="10" fill="#102850" stroke="#3b82f6" stroke-width="2.2"/>
+    <circle cx="942" cy="190" r="5.5" fill="#0b1220" stroke="#eab308" stroke-width="1.8"/>
+    <circle cx="1138" cy="190" r="5.5" fill="#0b1220" stroke="#eab308" stroke-width="1.8"/>
+    <circle cx="942" cy="376" r="5.5" fill="#0b1220" stroke="#eab308" stroke-width="1.8"/>
+    <circle cx="1138" cy="376" r="5.5" fill="#0b1220" stroke="#eab308" stroke-width="1.8"/>
+    <text x="1040" y="198" fill="#dbeafe" text-anchor="middle" class="sans" font-size="10.8" font-weight="700">TM1637 4-Digit Display</text>
+    <!-- Mock 7-segment display -->
+    <rect x="974" y="242" width="144" height="68" rx="6" fill="#020617" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="1046" y="289" fill="#ef4444" text-anchor="middle" class="mono" font-size="33" font-weight="700" letter-spacing="3">12:34</text>
+    <text x="1046" y="328" fill="#bae6fd" text-anchor="middle" class="mono" font-size="8.2">3s Clock ↔ 3s Temp °C</text>
+    <text x="1046" y="341" fill="#93c5fd" text-anchor="middle" class="mono" font-size="7.8">"Lost" / "conn" / "otA "</text>
+    <!-- Pin labels -->
+    <text x="938" y="220" fill="#f43f5e" text-anchor="start" class="mono" font-size="9.5" font-weight="700">VCC</text>
+    <text x="1142" y="220" fill="#94a3b8" text-anchor="end" class="mono" font-size="9.5" font-weight="700">GND</text>
+    <text x="938" y="282" fill="#3b82f6" text-anchor="start" class="mono" font-size="9.5" font-weight="700">CLK</text>
+    <text x="938" y="357" fill="#06b6d4" text-anchor="start" class="mono" font-size="9.5" font-weight="700">DIO</text>
+
+    <!-- DHT22 Sensor (right bottom) -->
+    <rect x="928" y="456" width="224" height="146" rx="10" fill="#2e1065" stroke="#a855f7" stroke-width="2.2"/>
+    <text x="942" y="478" fill="#f3e8ff" class="sans" font-size="11.5" font-weight="700">DHT22</text>
+    <rect x="990" y="465" width="60" height="16" rx="4" fill="rgba(244,63,94,0.16)" stroke="#f43f5e" stroke-width="1"/>
+    <text x="1020" y="476.5" fill="#f43f5e" text-anchor="middle" class="mono" font-size="8" font-weight="700">3.3V ONLY</text>
+    <!-- White sensor grid -->
+    <rect x="946" y="492" width="76" height="72" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/>
+    <g fill="#cbd5e1">
+      <rect x="954" y="502" width="11" height="7" rx="1.5"/><rect x="970" y="502" width="11" height="7" rx="1.5"/><rect x="986" y="502" width="11" height="7" rx="1.5"/><rect x="1002" y="502" width="11" height="7" rx="1.5"/>
+      <rect x="954" y="514" width="11" height="7" rx="1.5"/><rect x="970" y="514" width="11" height="7" rx="1.5"/><rect x="986" y="514" width="11" height="7" rx="1.5"/><rect x="1002" y="514" width="11" height="7" rx="1.5"/>
+      <rect x="954" y="526" width="11" height="7" rx="1.5"/><rect x="970" y="526" width="11" height="7" rx="1.5"/><rect x="986" y="526" width="11" height="7" rx="1.5"/><rect x="1002" y="526" width="11" height="7" rx="1.5"/>
+      <rect x="954" y="538" width="11" height="7" rx="1.5"/><rect x="970" y="538" width="11" height="7" rx="1.5"/><rect x="986" y="538" width="11" height="7" rx="1.5"/><rect x="1002" y="538" width="11" height="7" rx="1.5"/>
+      <rect x="954" y="550" width="11" height="7" rx="1.5"/><rect x="970" y="550" width="11" height="7" rx="1.5"/><rect x="986" y="550" width="11" height="7" rx="1.5"/><rect x="1002" y="550" width="11" height="7" rx="1.5"/>
+    </g>
+    <text x="946" y="582" fill="#d8b4fe" class="mono" font-size="7.7">2.5 s poll · 5-sample median</text>
+    <text x="946" y="593" fill="#c4b5fd" class="mono" font-size="7.5">telemetry.dht22 every 60 s</text>
+    <!-- Pin labels -->
+    <text x="1142" y="496" fill="#f43f5e" text-anchor="end" class="mono" font-size="9.5" font-weight="700">+ (VCC)</text>
+    <text x="1142" y="568" fill="#94a3b8" text-anchor="end" class="mono" font-size="9.5" font-weight="700">- (GND)</text>
+    <text x="1028" y="532" fill="#d8b4fe" text-anchor="start" class="mono" font-size="8.6" font-weight="700">DATA</text>
+    <line x1="928" y1="528" x2="946" y2="528" stroke="#a855f7" stroke-width="2" stroke-dasharray="3 2"/>
   </g>
-  
-  <path class="wire" stroke="#3b82f6" d="M 654 260 L 800 260" />
-  <path class="wire" stroke="#06b6d4" d="M 654 335 L 735 335 L 735 278 L 800 278" />
-  <path class="wire-thin" stroke="#334155" d="M 654 360 L 755 360 L 755 310 L 800 310" />
 
-  
-  <g transform="translate(800, 445)">
-    <rect class="card" width="270" height="106" stroke="#8b5cf6" />
-    <rect x="0" y="0" width="8" height="106" rx="4" fill="#8b5cf6" />
-    <text x="20" y="26" class="card-title">DHT22 (3-Pin Temp / Hum)</text>
-    <text x="20" y="46" class="card-sub">• OUT / DATA → GPIO 4 (P4)</text>
-    <text x="20" y="64" class="card-sub">• VCC (+) → 3.3V</text>
-    <text x="20" y="82" class="card-sub">• GND (-) → GND</text>
-    <text x="20" y="96" font-size="10" fill="#6d28d9">Polled every 2.5s (median filtered)</text>
+  <!-- 38 Pins & Labels (exact physical DevKit order: row_y(i) = 228 + i*25) -->
+  <g id="layerPinsAndLabels" class="mono">
+    <!-- Left Column (19 pins) -->
+    <circle cx="500" cy="228" r="5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/><text x="510" y="231.5" fill="#fecdd3" font-size="8.6" font-weight="700">3V3</text>
+    <circle cx="500" cy="253" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="256.5" fill="#64748b" font-size="8">EN</text>
+    <circle cx="500" cy="278" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="281.5" fill="#64748b" font-size="8">SVP (36)</text>
+    <circle cx="500" cy="303" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="306.5" fill="#64748b" font-size="8">SVN (39)</text>
+    <circle cx="500" cy="328" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="331.5" fill="#64748b" font-size="8">P34</text>
+    <circle cx="500" cy="353" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="356.5" fill="#64748b" font-size="8">P35</text>
+    <circle cx="500" cy="378" r="5.2" fill="#0b1220" stroke="#10b981" stroke-width="2.2"/><text x="510" y="381.5" fill="#6ee7b7" font-size="8.6" font-weight="700">P32</text>
+    <circle cx="500" cy="403" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="406.5" fill="#64748b" font-size="8">P33</text>
+    <circle cx="500" cy="428" r="5.2" fill="#0b1220" stroke="#f59e0b" stroke-width="2.2"/><text x="510" y="431.5" fill="#fcd34d" font-size="8.6" font-weight="700">P25</text>
+    <circle cx="500" cy="453" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="456.5" fill="#64748b" font-size="8">P26</text>
+    <circle cx="500" cy="478" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="481.5" fill="#64748b" font-size="8">P27</text>
+    <circle cx="500" cy="503" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="506.5" fill="#64748b" font-size="8">P14</text>
+    <circle cx="500" cy="528" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="531.5" fill="#64748b" font-size="8">P12</text>
+    <circle cx="500" cy="553" r="5.2" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/><text x="510" y="556.5" fill="#e2e8f0" font-size="8.6" font-weight="700">GND</text>
+    <circle cx="500" cy="578" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="510" y="581.5" fill="#64748b" font-size="8">P13</text>
+    <circle cx="500" cy="603" r="3.8" fill="#0b1220" stroke="#78350f" stroke-width="1.6"/><text x="510" y="606.5" fill="#b45309" font-size="7.8">SD2 (9)</text>
+    <circle cx="500" cy="628" r="3.8" fill="#0b1220" stroke="#78350f" stroke-width="1.6"/><text x="510" y="631.5" fill="#b45309" font-size="7.8">SD3 (10)</text>
+    <circle cx="500" cy="653" r="3.8" fill="#0b1220" stroke="#78350f" stroke-width="1.6"/><text x="510" y="656.5" fill="#b45309" font-size="7.8">CMD (11)</text>
+    <circle cx="500" cy="678" r="3.8" fill="#0b1220" stroke="#64748b" stroke-width="1.6"/><text x="510" y="681.5" fill="#94a3b8" font-size="8">5V</text>
+
+    <!-- 5V NC callout -->
+    <line x1="494" y1="678" x2="474" y2="678" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="468" y="681" fill="#f59e0b" text-anchor="end" font-size="7.8">5V USB / VIN (NC)</text>
+
+    <!-- Left flash-pin warning bracket -->
+    <path d="M 488 598 L 480 598 L 480 658 L 488 658" fill="none" stroke="#d97706" stroke-width="1.2"/>
+    <text x="474" y="631" fill="#f59e0b" text-anchor="end" font-size="7.4">flash (do not use)</text>
+
+    <!-- Right Column (19 pins) -->
+    <circle cx="720" cy="228" r="3.8" fill="#0b1220" stroke="#64748b" stroke-width="1.6"/><text x="710" y="231.5" fill="#94a3b8" text-anchor="end" font-size="8">GND</text>
+    <circle cx="720" cy="253" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="256.5" fill="#64748b" text-anchor="end" font-size="8">P23</text>
+    <circle cx="720" cy="278" r="5.2" fill="#0b1220" stroke="#3b82f6" stroke-width="2.2"/><text x="710" y="281.5" fill="#93c5fd" text-anchor="end" font-size="8.6" font-weight="700">P22</text>
+    <circle cx="720" cy="303" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="306.5" fill="#64748b" text-anchor="end" font-size="8">TX (1)</text>
+    <circle cx="720" cy="328" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="331.5" fill="#64748b" text-anchor="end" font-size="8">RX (3)</text>
+    <circle cx="720" cy="353" r="5.2" fill="#0b1220" stroke="#06b6d4" stroke-width="2.2"/><text x="710" y="356.5" fill="#67e8f9" text-anchor="end" font-size="8.6" font-weight="700">P21</text>
+    <circle cx="720" cy="378" r="5.2" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/><text x="710" y="381.5" fill="#e2e8f0" text-anchor="end" font-size="8.6" font-weight="700">GND</text>
+    <circle cx="720" cy="403" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="406.5" fill="#64748b" text-anchor="end" font-size="8">P19</text>
+    <circle cx="720" cy="428" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="431.5" fill="#64748b" text-anchor="end" font-size="8">P18</text>
+    <circle cx="720" cy="453" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="456.5" fill="#64748b" text-anchor="end" font-size="8">P5</text>
+    <circle cx="720" cy="478" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="481.5" fill="#64748b" text-anchor="end" font-size="8">P17</text>
+    <circle cx="720" cy="503" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="506.5" fill="#64748b" text-anchor="end" font-size="8">P16</text>
+    <circle cx="720" cy="528" r="5.2" fill="#0b1220" stroke="#a855f7" stroke-width="2.2"/><text x="710" y="531.5" fill="#d8b4fe" text-anchor="end" font-size="8.6" font-weight="700">P4</text>
+    <circle cx="720" cy="553" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="556.5" fill="#64748b" text-anchor="end" font-size="8">P0</text>
+    <circle cx="720" cy="578" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="581.5" fill="#64748b" text-anchor="end" font-size="8">P2</text>
+    <circle cx="720" cy="603" r="3.8" fill="#0b1220" stroke="#475569" stroke-width="1.6"/><text x="710" y="606.5" fill="#64748b" text-anchor="end" font-size="8">P15</text>
+    <circle cx="720" cy="628" r="3.8" fill="#0b1220" stroke="#78350f" stroke-width="1.6"/><text x="710" y="631.5" fill="#b45309" text-anchor="end" font-size="7.8">SD1 (8)</text>
+    <circle cx="720" cy="653" r="3.8" fill="#0b1220" stroke="#78350f" stroke-width="1.6"/><text x="710" y="656.5" fill="#b45309" text-anchor="end" font-size="7.8">SD0 (7)</text>
+    <circle cx="720" cy="678" r="3.8" fill="#0b1220" stroke="#78350f" stroke-width="1.6"/><text x="710" y="681.5" fill="#b45309" text-anchor="end" font-size="7.8">CLK (6)</text>
+
+    <!-- Right flash-pin warning bracket -->
+    <path d="M 732 623 L 740 623 L 740 683 L 732 683" fill="none" stroke="#d97706" stroke-width="1.2"/>
+    <text x="746" y="656" fill="#f59e0b" text-anchor="start" font-size="7.1">flash (do not use)</text>
+
+    <!-- Peripheral Terminal Dots -->
+    <!-- Door Switch -->
+    <circle cx="282" cy="378" r="5" fill="#0b1220" stroke="#10b981" stroke-width="2.2"/>
+    <circle cx="72" cy="378" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+    <!-- Buzzer -->
+    <circle cx="282" cy="512" r="5" fill="#0b1220" stroke="#f59e0b" stroke-width="2.2"/>
+    <circle cx="282" cy="562" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+    <!-- TM1637 -->
+    <circle cx="928" cy="216" r="5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/>
+    <circle cx="1152" cy="216" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
+    <circle cx="928" cy="278" r="5" fill="#0b1220" stroke="#3b82f6" stroke-width="2.2"/>
+    <circle cx="928" cy="353" r="5" fill="#0b1220" stroke="#06b6d4" stroke-width="2.2"/>
+    <!-- DHT22 -->
+    <circle cx="1152" cy="492" r="5" fill="#0b1220" stroke="#f43f5e" stroke-width="2.2"/>
+    <circle cx="928" cy="528" r="5" fill="#0b1220" stroke="#a855f7" stroke-width="2.2"/>
+    <circle cx="1152" cy="564" r="5" fill="#0b1220" stroke="#94a3b8" stroke-width="2.2"/>
   </g>
-  
-  <path class="wire" stroke="#8b5cf6" d="M 654 510 L 735 510 L 735 491 L 800 491" />
-  <path class="wire-thin" stroke="#334155" d="M 654 360 L 770 360 L 770 525 L 800 525" />
 
-  
-  <g transform="translate(50, 712)">
-    <line x1="0" y1="8" x2="24" y2="8" stroke="#3b82f6" stroke-width="3" />
-    <text x="30" y="12" font-size="11" fill="#334155">TM1637 CLK (22)</text>
+  <!-- Bottom Legend (kept left of x=840 so it never collides with title block) -->
+  <g id="layerLegend" transform="translate(38, 793)">
+    <line x1="0" y1="8" x2="18" y2="8" stroke="#3b82f6" stroke-width="3"/>
+    <text x="23" y="11.5" fill="#cbd5e1" class="sans" font-size="8.8">TM1637 CLK (22)</text>
 
-    <line x1="150" y1="8" x2="174" y2="8" stroke="#06b6d4" stroke-width="3" />
-    <text x="180" y="12" font-size="11" fill="#334155">TM1637 DIO (21)</text>
+    <line x1="112" y1="8" x2="130" y2="8" stroke="#06b6d4" stroke-width="3"/>
+    <text x="135" y="11.5" fill="#cbd5e1" class="sans" font-size="8.8">TM1637 DIO (21)</text>
 
-    <line x1="305" y1="8" x2="329" y2="8" stroke="#f59e0b" stroke-width="3" />
-    <text x="335" y="12" font-size="11" fill="#334155">Buzzer (25)</text>
+    <line x1="224" y1="8" x2="242" y2="8" stroke="#f59e0b" stroke-width="3"/>
+    <text x="247" y="11.5" fill="#cbd5e1" class="sans" font-size="8.8">Buzzer (25)</text>
 
-    <line x1="430" y1="8" x2="454" y2="8" stroke="#8b5cf6" stroke-width="3" />
-    <text x="460" y="12" font-size="11" fill="#334155">DHT22 (4)</text>
+    <line x1="316" y1="8" x2="334" y2="8" stroke="#a855f7" stroke-width="3"/>
+    <text x="339" y="11.5" fill="#cbd5e1" class="sans" font-size="8.8">DHT22 (4)</text>
 
-    <line x1="545" y1="8" x2="569" y2="8" stroke="#10b981" stroke-width="3" />
-    <text x="575" y="12" font-size="11" fill="#334155">Door Switch (32)</text>
+    <line x1="402" y1="8" x2="420" y2="8" stroke="#10b981" stroke-width="3"/>
+    <text x="425" y="11.5" fill="#cbd5e1" class="sans" font-size="8.8">Door (32)</text>
 
-    <line x1="700" y1="8" x2="724" y2="8" stroke="#ef4444" stroke-width="3" />
-    <text x="730" y="12" font-size="11" fill="#334155">3.3V / 5V Power</text>
+    <line x1="484" y1="8" x2="502" y2="8" stroke="#f43f5e" stroke-width="3"/>
+    <text x="507" y="11.5" fill="#cbd5e1" class="sans" font-size="8.8">+3.3V</text>
 
-    <line x1="850" y1="8" x2="874" y2="8" stroke="#334155" stroke-width="2" stroke-dasharray="4 3" />
-    <text x="880" y="12" font-size="11" fill="#334155">Common GND</text>
+    <line x1="552" y1="8" x2="570" y2="8" stroke="#94a3b8" stroke-width="3"/>
+    <text x="575" y="11.5" fill="#cbd5e1" class="sans" font-size="8.8">GND</text>
   </g>
 </svg>

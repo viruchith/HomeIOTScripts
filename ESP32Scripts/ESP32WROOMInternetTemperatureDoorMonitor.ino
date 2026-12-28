@@ -1,3 +1,11 @@
+// ============================================================================
+// ESP32-WROOM-32 (38-Pin) Internet Temperature & Door Monitor
+// Documentation & Diagrams:
+//   - Guide:   esp32-wroom-temperature-door-monitor-maintenance-guide.md
+//   - Circuit: esp32-wroom-temperature-door-monitor-circuit.svg
+//   - Pinout:  esp32-wroom-temperature-door-monitor-pinout.jpg
+// ============================================================================
+
 #include <Arduino.h>
 #include <DHT.h>
 #include <HTTPClient.h>
