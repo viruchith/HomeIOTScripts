@@ -1,6 +1,6 @@
 # ESP32-C3 Mini Temperature Monitor — Technical Architecture & Design Documentation
 
-Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) (**`v1.3.3`**, ~3,263 lines), a hardened single-core FreeRTOS environment monitor targeting the **ESP32-C3 Super Mini** (RISC-V, Core 0 only) with **parallel I2C OLED (`0x3C`) + BMP280 (`0x76`)**, RMT-based open-drain DHT22 driver, `esp_http_server` + authenticated raw-binary OTA updates, and RGB status LED.
+Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) (**`v1.3.4`**, ~3,263 lines), a hardened single-core FreeRTOS environment monitor targeting the **ESP32-C3 Super Mini** (RISC-V, Core 0 only) with **parallel I2C OLED (`0x3C`) + BMP280 (`0x76`)**, RMT-based open-drain DHT22 driver, `esp_http_server` + authenticated raw-binary OTA updates, and RGB status LED.
 
 > **Security Note:** [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) defines `WIFI_SSID`, `WIFI_PASS`, and `LOGGER_TOKEN` as static string literals in Section 1. Secret values are intentionally redacted in both the source file and this document.
 >
@@ -12,7 +12,7 @@ Technical reference for [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniI
 
 | Property | Value |
 | --- | --- |
-| **Device ID / Firmware** | `esp32-c3-bed-01` / `v1.3.3` (`FW_VERSION`) |
+| **Device ID / Firmware** | `esp32-c3-bed-01` / `v1.3.4` (`FW_VERSION`) |
 | **Target MCU** | ESP32-C3 Super Mini (single-core 32-bit RISC-V RV32IMC, **Core 0 only**) |
 | **Partition Scheme** | `No FS 4MB (2MB APP x2)` (`PartitionScheme=no_fs`, required for OTA) |
 | **Framework** | Arduino-ESP32 over FreeRTOS / ESP-IDF |
@@ -79,7 +79,7 @@ flowchart LR
     end
 
     subgraph MCU["ESP32-C3 Super Mini (Single Core 0)"]
-        FW["Firmware v1.3.3\n(6 App Tasks + httpd + Task WDT\n+ g_i2c_mux + OTA Coord)"]
+        FW["Firmware v1.3.4\n(6 App Tasks + httpd + Task WDT\n+ g_i2c_mux + OTA Coord)"]
         BT["Bluetooth Radio\n(Stopped via btStop)"]
     end
 
@@ -110,7 +110,7 @@ flowchart LR
 Unlike dual-core ESP32 variants where Wi-Fi/TCP/IP can run on Core 0 and application code on Core 1, the **ESP32-C3 executes everything on Core 0**: FreeRTOS kernel, Wi-Fi/lwIP tasks, USB-Serial-JTAG, timers, ISRs, and all user tasks. [ESP32C3MiniInternetTemperatureMonitor.ino](ESP32C3MiniInternetTemperatureMonitor.ino) applies the following deliberate safeguards:
 
 ### 2.1 Explicit Core-0 Pinning & Cooperative Priority Tiering
-All six application tasks are created with `xTaskCreatePinnedToCore(..., 0)` inside `createTasks()` (lines 3162–3182), alongside the `esp_http_server` task (`httpd`, pinned to Core 0), while Arduino's `loop()` is parked with `vTaskDelay(pdMS_TO_TICKS(1000))`. Tasks are split into two priority tiers so real-time supervision and HTTP/OTA handling preempt bulk rendering and outbound telemetry:
+All six application tasks are created with `xTaskCreatePinnedToCore(..., 0)` inside `createTasks()` (lines 3163–3182), alongside the `esp_http_server` task (`httpd`, pinned to Core 0), while Arduino's `loop()` is parked with `vTaskDelay(pdMS_TO_TICKS(1000))`. Tasks are split into two priority tiers so real-time supervision and HTTP/OTA handling preempt bulk rendering and outbound telemetry:
 
 | Task | Handle | Priority | Stack (Bytes) | Core | Cadence / Blocking | Responsibility |
 | --- | --- | :---: | :---: | :---: | --- | --- |
@@ -177,9 +177,9 @@ Background auto-reconnect and multi-task `WiFi.*` calls easily cause state races
 - Events use fixed `EventItem { char json[320]; }` queue slots (alert queue: 16 × 320 B = 5 KB; telemetry queue: 64 × 320 B = 20 KB for `telemetry.dht22` + `telemetry.bmp280`).
 - Logging, HTTP, and CLI responses use fixed stack buffers (`line[256]`, `resp[1024]`, `auth_header[160]`) to limit heap fragmentation.
 - `stackHwmBytes()` reports `uxTaskGetStackHighWaterMark(handle) * sizeof(StackType_t)` for all 6 application tasks in `/status` and Serial `diag`.
-- Observed `v1.3.3` build/runtime footprint (`No FS 4MB (2MB APP x2)`):
-  - **Flash:** `1,330,005 / 2,031,616 B` (**65%**)
-  - **RAM:** `41,404 / 327,680 B` (**12%**, `~108 KB` min free heap)
+- Observed `v1.3.4` build/runtime footprint (`No FS 4MB (2MB APP x2)`):
+  - **Flash:** `1,329,993 / 2,031,616 B` (**65%**)
+  - **RAM:** `41,404 / 327,680 B` (**12%**, `108,456 B` min free heap post-boot; all task stack HWMs have `> 2.2 KB` free)
 
 ---
 
@@ -308,7 +308,7 @@ stateDiagram-v2
     [*] --> BootProbing: Task Start (ever_online = false)
 
     BootProbing --> BootProbing: Probe fail (poll 500ms, RGB blinking RED)
-    BootProbing --> Online: TCP:53 probe OK (emit net.restored if uptime >= 30s)
+    BootProbing --> Online: TCP:443/53 probe OK (emit net.restored if uptime >= 30s)
 
     Online --> Online: Probe OK (sleep 5000ms)
     Online --> ProbeFailed: Probe fail (1/3 or 2/3)
@@ -438,7 +438,7 @@ All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemper
 | `LOGGER_URL` | `"http://YOUR_LOGGER_HOST:8080/events"` | Target HTTP POST endpoint for events |
 | `LOGGER_TOKEN` | `<redacted>` | Shared Bearer token for outbound POSTs and inbound `/reboot` & `/update` auth |
 | `DEVICE_ID` | `"esp32-c3-bed-01"` | Device identifier sent in events, hostname, and `/status` |
-| `FW_VERSION` | `"1.3.3"` | Firmware version reported in `/status` and `system.boot` (bump before OTA builds) |
+| `FW_VERSION` | `"1.3.4"` | Firmware version reported in `/status` and `system.boot` (bump before OTA builds) |
 | `ENABLE_HTTP_SERVER` | `1` | Enables `esp_http_server` on port 80 (`/health`, `/status`, `/reboot`, `/update`) |
 | `ENABLE_OTA` | `1` | Enables authenticated raw-binary OTA endpoint `POST /update` (`<Update.h>`) |
 | `ENABLE_SERIAL_CLI` | `1` | Enables USB serial command parser (`status`, `diag`, `reboot`) |
@@ -458,7 +458,7 @@ All user-tunable parameters are grouped at the top of [ESP32C3MiniInternetTemper
 | `OLED_WIDTH` / `OLED_HEIGHT` | `128` / `64` | Panel pixel resolution |
 | `BMP280_ADDR` | `0x76` | BMP280 I2C address (6-pin module: `CSB = 3V3`, `SDO = GND`) |
 | `BMP280_REF_NAME` | `"local_ref"` | Reference location label placeholder (set before flashing) |
-| `BMP280_REF_ELEVATION_M` | `0.0f` | Local elevation in meters MSL for QNH sea-level pressure adjustment |
+| `BMP280_REF_ELEVATION_M` | `0.0f` | Local elevation in meters MSL for QNH sea-level pressure adjustment (set before flashing) |
 | `BMP280_REF_SEA_LEVEL_HPA` | `1013.25f` | ISA standard sea-level pressure for barometric altitude |
 | `DHT22_PIN` | `5` | Open-drain DHT22 data pin |
 | `RGB_R_PIN` / `RGB_G_PIN` / `RGB_B_PIN` | `6` / `7` / `10` | PWM output pins for RGB LED |
@@ -579,21 +579,20 @@ All events posted to `LOGGER_URL` use:
 # 1. Build the firmware .bin (No FS 4MB OTA partition scheme)
 #    (Place the sketch in a matching folder if compiling directly with arduino-cli)
 arduino-cli compile --fqbn esp32:esp32:esp32c3:PartitionScheme=no_fs \
-  --output-dir build \
-  ESP32Scripts/ESP32C3MiniInternetTemperatureMonitor.ino
+  --export-binaries ESP32Scripts/ESP32C3MiniInternetTemperatureMonitor.ino
 
 # 2. Extract LOGGER_TOKEN (or export it manually) and upload raw binary
-TOKEN=$(sed -n 's/.*LOGGER_TOKEN[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
-  ESP32Scripts/ESP32C3MiniInternetTemperatureMonitor.ino | head -n1)
+TOKEN=$(sed -n '/LOGGER_TOKEN/,/;/p' ESP32Scripts/ESP32C3MiniInternetTemperatureMonitor.ino \
+  | sed -n 's/.*"\([^"]*\)".*/\1/p' | head -n1)
 
 curl -f -X POST \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/octet-stream" \
   -H "Expect:" \
-  --data-binary @build/ESP32C3MiniInternetTemperatureMonitor.ino.bin \
+  --data-binary @ESP32Scripts/build/esp32.esp32.esp32c3/ESP32C3MiniInternetTemperatureMonitor.ino.bin \
   http://YOUR_DEVICE_IP/update
 
-# 3. Wait ~6-10 s for reboot and verify new fw_version, sensors, and heap/stack
+# 3. Wait ~10-12 s for reboot and verify new fw_version, sensors, and heap/stack
 curl -s http://YOUR_DEVICE_IP/status
 ```
 

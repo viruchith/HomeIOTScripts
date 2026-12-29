@@ -60,7 +60,7 @@ static const char *WIFI_PASS = "YOUR_WIFI_PASSWORD";
 static const char *LOGGER_URL = "http://YOUR_LOGGER_HOST:8080/events";
 static const char *LOGGER_TOKEN = "REPLACE_WITH_SHARED_BEARER_TOKEN";
 static const char *DEVICE_ID = "esp32-c3-bed-01";
-static const char *FW_VERSION = "1.3.3";
+static const char *FW_VERSION = "1.3.4";
 
 // Feature toggles (set to 0 to strip what you do not need)
 #define ENABLE_HTTP_SERVER 1 // Exposes /health, /status, /reboot

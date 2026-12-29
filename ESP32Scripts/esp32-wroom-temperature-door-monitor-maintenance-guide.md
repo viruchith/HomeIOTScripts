@@ -1,13 +1,13 @@
 # Maintenance & Operations Guide: ESP32 Door Monitor & Network Watchdog
 
-* **Firmware Source:** [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino) (**`v1.3.4`**, ~2,014 lines)
+* **Firmware Source:** [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino) (**`v1.4.1`**, ~2,475 lines)
 * **General Reference:** [ESP32 and Raspberry Pi: Home Sensors and Modules Reference Guide](../ESP32%20and%20Raspberry%20Pi%20Home%20Sensors%20and%20Modules%20Reference%20Guide.md)
-* **Device ID:** `esp32-door-01` (guide template) / `esp32-hall-01` (`.ino` sketch)
+* **Device ID:** `esp32-hall-01`
 * **Device IP:** `http://YOUR_DEVICE_IP/`
 * **Hardware:** 38-Pin ESP32-WROOM-32 (`No FS 4MB (2MB APP x2)` partition scheme for OTA)
 * **Timezone:** IST (Asia/Kolkata, `IST-5:30`, no DST)
 * **Backend Logger:** Raspberry Pi 2B (DietPi) Rust `event-logger` (`POST /events`)
-* **Last Updated:** 2026-12-28
+* **Last Updated:** 2026-12-29
 
 ---
 
@@ -15,8 +15,14 @@
 
 | Component | Component Pin | ESP32 GPIO / Pin | Notes |
 | :--- | :--- | :--- | :--- |
-| **TM1637 4-Digit Display** | `CLK` | **GPIO 22** | Bit-banged clock (built-in driver) |
-| | `DIO` | **GPIO 21** | Bit-banged data |
+| **BMP280 Barometric Sensor** (6-pin, I2C `0x76`) | `SDA` | **GPIO 21** | Dedicated I2C bus (`400 kHz`, `50 ms` timeout) |
+| | `SCL` | **GPIO 22** | Dedicated I2C bus (moved TM1637 off `21/22` in `v1.4.x`) |
+| | `CSB` | **3V3** | Locks I2C mode (do **not** connect to `5V`) |
+| | `SDO` | **GND** | Selects I2C address `0x76` |
+| | `VCC` | **3V3** | Shared 3.3V rail |
+| | `GND` | **GND** | Common ground |
+| **TM1637 4-Digit Display** | `CLK` | **GPIO 27** | Bit-banged clock (built-in driver, dedicated GPIO) |
+| | `DIO` | **GPIO 26** | Bit-banged data (dedicated GPIO) |
 | | `VCC` | **3V3** | Shared 3.3V rail |
 | | `GND` | **GND** | Common ground |
 | **3.3V Active Buzzer** (2-pin) | `+` (Positive) | **GPIO 25** | Digital HIGH/LOW (shared arbitrator) |
@@ -31,7 +37,7 @@
 
 ![ESP32-WROOM 38-Pin Wiring Diagram](esp32-wroom-temperature-door-monitor-circuit.svg)
 
-> **REV 2.0 schematic notes:** Matches the 38-pin ESP32-WROOM-32 DevKit physical pin order (`GPIO 22` `CLK`, `GPIO 21` `DIO`, `GPIO 25` active buzzer, `GPIO 4` DHT22 `DATA`, `GPIO 32` door switch). All rails are strictly **3.3 V logic** (do not wire sensors or the 3.3 V active buzzer to `5V`). Add a `4.7k–10kΩ` pull-up between `3V3` and `DATA` only for bare 4-pin DHT22 sensors, and avoid flash pins **`GPIO 6–11`**.
+> **Schematic note (`v1.4.1`):** The embedded circuit diagram reflects the `v1.4.1` layout: **BMP280** uses hardware I2C on **`GPIO 21` (`SDA`) / `GPIO 22` (`SCL`)** with `CSB → 3V3`, `SDO → GND` (`0x76`), and **TM1637** uses dedicated bit-banged pins **`GPIO 27` (`CLK`) / `GPIO 26` (`DIO`)**. All rails are strictly **3.3 V logic** (do not wire sensors or the 3.3 V active buzzer to `5V`). Add a `4.7k–10kΩ` pull-up between `3V3` and `DATA` only for bare 4-pin DHT22 sensors, and avoid flash pins **`GPIO 6–11`**.
 
 ### Board Pinout Reference
 
@@ -55,35 +61,44 @@
 │ (GPIO 32 / GND)  │    │  │ • doorTask   │   │ • netWatchdog│  │
 └──────────────────┘    │  │ • buzzerTask │   │ • telemetry  ├──┼──► POST /events (Bearer Token)
 ┌──────────────────┐    │  │ • sensorTask │   │ • httpd (OTA)│  │    Raspberry Pi 2B (DietPi)
-│ DHT22 Sensor     ├───►│  │ • displayTask│   │ • control CLI│  │    Rust event-logger
-│ (GPIO 4)         │    │  └──────┬───────┘   └──────▲───────┘  │
-└──────────────────┘    │         │ Mutex-Protected  │          │
-                        │         ▼  Global State    │          │
-                        │  ┌──────────────┐          │          │
-                        │  │   NVS Flash  │ (armed   │          │
+│ DHT22 (GPIO 4)   ├───►│  │ • displayTask│   │ • control CLI│  │    Rust event-logger
+└──────────────────┘    │  └──────┬───────┘   └──────▲───────┘  │
+┌──────────────────┐    │         │ Mutex-Protected  │          │
+│ BMP280 (0x76)    ├───►│         ▼  Global State    │          │
+│ (I2C 21 / 22)    │    │  ┌──────────────┐          │          │
+└──────────────────┘    │  │   NVS Flash  │ (armed   │          │
                         │  │ (Preferences)│  flag)   │          │
                         │  └──────────────┘          │          │
                         └─────────┬──────────┬───────┘          │
                                   │          │                  │
                          ┌────────▼──┐   ┌───▼──────────┐
                          │  TM1637   │   │ Active Buzzer│
-                         │ (22 / 21) │   │  (GPIO 25)   │
+                         │ (27 / 26) │   │  (GPIO 25)   │
                          └───────────┘   └──────────────┘
 ```
 
-### Priority Arbitration & `v1.3.4` Hardening
+### Priority Arbitration & `v1.4.1` Hardening
 1. **Buzzer Priority:** `Armed Breach Alarm` (180s max, re-checked under `g_state_mux` before clearing; `flushChirpQueue()` on breach; `delayChirpSliced()` ≤ 25 ms slices) > `Network Outage / Restore Synced Beep` (gated on `!isOtaInProgress()`) > `Normal Door / CLI Chirps`.
-2. **Display Cycle:** Alternates **3s 12-hour IST clock** (blinking colon, guarded by `isTimeSynced()` before `getLocalTime()`) → **3s DHT22 median temperature** (`--°C` on fault). TM1637 `writeRaw()`/`clear()` use dirty-checking. During confirmed outage: blinks `Lost` (`150/200 ms`) with buzzer for 5s, then cycles time → temp → 1s `Lost` until immediate rebound (`conn`, `1000/250 ms` + buzzer for 5s). Exact blink cadence comes from `net_phase_start_ms` and `isNetBlinkOn()`. During OTA: displays static `otA `.
-3. **Reliability, HTTP & OTA Guards:**
+2. **Display Cycle:** Alternates **3s 12-hour IST clock** (blinking colon, guarded by `isTimeSynced()` before `getLocalTime()`) → **3s DHT22 median temperature** (`--°C` on fault; BMP280 is telemetry/diagnostics only). TM1637 runs on `GPIO 27/26` with dirty-checking on `writeRaw()`/`clear()`. During confirmed outage: blinks `Lost` (`150/200 ms`) with buzzer for 5s, then cycles time → temp → 1s `Lost` until immediate rebound (`conn`, `1000/250 ms` + buzzer for 5s). Exact blink cadence comes from `net_phase_start_ms` and `isNetBlinkOn()`. During OTA: displays static `otA `.
+3. **BMP280 Barometric & Cross-Sensor Comparison (`v1.4.1`):**
+   * `sensorTask` polls both DHT22 (`GPIO 4`) and BMP280 (`I2C 21/22`, `0x76`, `400 kHz`, `50 ms` timeout) every `2500 ms` with 5-sample median filtering (`MEDIAN_WINDOW = 5`).
+   * Configures `Adafruit_BMP280` in `MODE_NORMAL` (`SAMPLING_X2` temp, `SAMPLING_X16` pressure, `FILTER_X4`, `STANDBY_MS_1000`) to avoid `MODE_FORCED` wait loops and minimize self-heating. Validates chip ID (`0x56`/`0x57`/`0x58`; warns on `0x60` BME280).
+   * Rate-limited I2C bus recovery (`I2C_BUS_RECOVER_MIN_MS = 5000`) issues up to 9 SCL clock pulses + proper STOP condition before re-initializing `Wire`.
+   * Computes QNH sea-level pressure (`sea_level_hpa`) and barometric altitude (`altitude_m`) using `BMP280_REF_NAME` (`"local_ref"` placeholder), `BMP280_REF_ELEVATION_M` (`0.0f` placeholder — set your local elevation before flashing), and `BMP280_REF_SEA_LEVEL_HPA = 1013.25f`. Tracks `temp_delta_c = bmp_temp_c - dht_temp_c` and warns when `|delta| >= 2.0°C` (`TEMP_DIFF_WARN_C`).
+   * Emits `sensor.fault` / `sensor.recovered` after `BMP_FAIL_ALERT_THRESHOLD = 6` consecutive failures (~15 s) with `bmp_err` (`OK`, `NO_ACK`, `BAD_CHIPID`, `INIT_FAIL`, `BAD_MODE`, `RANGE`).
+4. **Reliability, HTTP & OTA Guards:**
    * **`esp_http_server` + OTA:** Runs in its own `httpd` task (Core 0, priority `2`, `8192 B` stack, `5 s` recv/send timeouts), keeping Core 1 dedicated to door, buzzer, sensor, and display tasks. `POST /update` (`ENABLE_OTA = 1`, `<Update.h>`, `4096 B` streaming buffer) performs constant-time Bearer auth before reading bytes or touching flash (`401`), rejects `multipart/*` (`415`), empty body (`400`), oversized firmware (`413`), busy/rebooting (`409`), and uploads > `90 s` (`408`).
    * **Atomic OTA coordination:** `std::atomic<bool> g_ota_in_progress` and `portMAX_DELAY`-locked `tryBeginOta()` / `scheduleReboot()` commit reboot immediately after `Update.end(true)` succeeds (before `200 OK`) and block `arm`/`disarm`/`reboot` (`409` / `ota_in_progress`) during OTA. `sensorTask`, `telemetryTask`, and `netWatchdogTask` pause while `doorTask` and `buzzerTask` stay active in RAM.
-   * **Dual queues & poison protection:** `g_alert_queue` (16) has strict priority over `g_telem_queue` (32). `sensorTask` skips queuing `telemetry.dht22` when offline. Transport errors (`code < 0`) and `502`/`503`/`504`/`408`/`429` retry indefinitely (`1 s → 15 s` backoff, `http.setReuse(false)`); permanent `4xx` drop immediately; suspected poison `500`/`3xx` drop at most 1 event per outage window until the next `2xx`.
+   * **Dual queues & poison protection:** `g_alert_queue` (**16**) has strict priority over `g_telem_queue` (**64**, expanded from 32 for `telemetry.dht22` + `telemetry.bmp280`), with `EVENT_MAX_PAYLOAD = 320 B`. `sensorTask` skips queuing telemetry when offline. Transport errors (`code < 0`) and `502`/`503`/`504`/`408`/`429` retry indefinitely (`1 s → 15 s` backoff, `http.setReuse(false)`); permanent `4xx` drop immediately; suspected poison `500`/`3xx` drop at most 1 event per outage window until the next `2xx`.
    * **Single-owner Wi-Fi & probing:** `WiFi.persistent(false)`, `WiFi.setAutoReconnect(false)`, `WiFi.setSleep(false)`, `WIFI_TX_POWER = WIFI_POWER_11dBm` (close-range router), `WIFI_BACKOFF_INIT_MS = 6000` (max `60000`), `WIFI_ASSOC_GRACE_MS = 12000`, `WIFI_POST_SETTLE_MS = 1500` (`isWifiReadyForPost()`). Probes try TCP:443 first (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`, then `1.1.1.1:53`, `8.8.8.8:53`) with sticky `last_good_target`.
    * **Serialized NVS & Serial bounds:** `g_prefs_mux` (lock order `g_prefs_mux → g_state_mux`) guards `persistCurrentArmedState()`, writing only when `g_state.armed` differs from `g_saved_armed`. `writeSerialLine()` is bounded to `pdMS_TO_TICKS(200)`.
    * **`esp_task_wdt`** (30s hardware watchdog) resets the board if any task stalls; `btStop()` disables Bluetooth to save ~15–20 mA and heap RAM.
-4. **Observed `v1.3.4` Footprint (`No FS 4MB (2MB APP x2)`):**
-   * **Flash:** `1,170,957 / 2,031,616 B` (**57%**)
-   * **RAM:** `52,988 / 327,680 B` (**16%**, `~142 KB` min free heap; all task stack HWMs have > `2.7 KB` free).
+5. **Task Allocation (`createTasks()`, lines `2353–2375`):**
+   * **Core 1:** `door` (`4096 B`, prio `3`), `buzzer` (`4096 B`, prio `3`), `sensor` (`6144 B`, prio `1`), `display` (`4096 B`, prio `1`).
+   * **Core 0:** `net_wdt` (`8192 B`, prio `2`), `telemetry` (`8192 B`, prio `1`), `control` (`6144 B`, prio `1`), `httpd` (`8192 B`, prio `2`).
+6. **Observed `v1.4.1` Footprint (`No FS 4MB (2MB APP x2)`):**
+   * **Flash:** `1,208,317 / 2,031,616 B` (**59%**)
+   * **RAM:** `54,572 / 327,680 B` (**16%**, `123,104 B` min free heap post-boot; all task stack HWMs have `> 2.7 KB` free).
 
 ---
 
@@ -114,15 +129,15 @@ curl -s -X POST -H "Authorization: Bearer <TOKEN>" http://YOUR_DEVICE_IP/reboot
 # Upload raw-binary OTA firmware (see Section 3E below)
 curl -f -X POST -H "Authorization: Bearer <TOKEN>" \
   -H "Content-Type: application/octet-stream" -H "Expect:" \
-  --data-binary @build/ESP32WROOMInternetTemperatureDoorMonitor.ino.bin \
+  --data-binary @ESP32Scripts/build/esp32.esp32.esp32/ESP32WROOMInternetTemperatureDoorMonitor.ino.bin \
   http://YOUR_DEVICE_IP/update
 ```
 
-> **Note:** `/status` uses a `768 B` buffer and includes `version`, `ota_active`, `alert_q`, `telem_q`, `failed_posts`, and `stack_hwm_b`.
+> **Note:** `/status` uses a `1024 B` buffer and includes `device`, `version`, `bmp_ok`, `bmp_chip_id`, `bmp_fail_count`, `bmp_err`, `bmp_temp_c`, `temp_delta_c`, `pressure_hpa`, `sea_level_hpa`, `altitude_m`, `baro_ref`, `baro_ref_elev_m`, `ota_active`, `reset_reason`, `alert_q`, `telem_q`, `failed_posts`, and `stack_hwm_b`.
 
 ### B. Serial Monitor CLI (`115200` baud)
 Send any of the following commands followed by Enter:
-* `status` or `diag` — Print JSON state (`version`, `armed`, `door`, `alarm`, `wifi`, `internet`, `rssi`, `temp_c`, `humidity_pct`, `sensor_ok`, `ota_active`, `uptime_s`, `free_heap`, `min_free_heap`, `sent`, `failed_posts`, `dropped`, `alert_q`, `telem_q`, `stack_hwm_b`).
+* `status` or `diag` — Print full JSON state (same payload as `GET /status`, including DHT22, BMP280, queues, memory, OTA state, and `stack_hwm_b`).
 * `arm` — Arm and persist to NVS (blocked with `ota_in_progress` during OTA).
 * `disarm` — Disarm and persist to NVS (blocked with `ota_in_progress` during OTA).
 * `silence` — Silence active breach alarm without disarming.
@@ -146,7 +161,7 @@ curl -i http://127.0.0.1:8080/health
 ```
 
 ### D. Streamed Event Types
-`system.boot`, `system.reboot`, `wifi.connected`, `net.restored`, `door.armed`, `door.disarmed`, `door.silenced`, `door.open`, `door.closed`, `door.breach`, `door.alarm_timeout`, `telemetry.dht22` (plus legacy `env.reading`), `sensor.fault`, `sensor.recovered`.
+`system.boot`, `system.reboot`, `system.ota_failed`, `wifi.connected`, `net.restored`, `door.armed`, `door.disarmed`, `door.silenced`, `door.open`, `door.closed`, `door.breach`, `door.alarm_timeout`, `telemetry.dht22`, `telemetry.bmp280` (`temp_c`, `pressure_hpa`, `sea_level_hpa`, `altitude_m`, `ref`, `dht_temp_c`, `temp_delta_c`, `rssi`), `sensor.fault` (`dht22` / `bmp280`), `sensor.recovered` (`dht22` / `bmp280`).
 
 ### E. OTA Update Instructions (`esp32-hall-01`)
 
@@ -156,18 +171,17 @@ curl -i http://127.0.0.1:8080/health
 # 1. Build firmware .bin (ESP32-WROOM, No FS 4MB OTA partition scheme)
 #    (Place the sketch in a matching folder if compiling directly with arduino-cli)
 arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=no_fs \
-  --output-dir build \
-  ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino
+  --export-binaries ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino
 
 # 2. Extract LOGGER_TOKEN (or export it manually) and upload raw binary
-TOKEN=$(sed -n 's/.*LOGGER_TOKEN[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
-  ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino | head -n1)
+TOKEN=$(sed -n '/LOGGER_TOKEN/,/;/p' ESP32Scripts/ESP32WROOMInternetTemperatureDoorMonitor.ino \
+  | sed -n 's/.*"\([^"]*\)".*/\1/p' | head -n1)
 
 curl -f -X POST \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/octet-stream" \
   -H "Expect:" \
-  --data-binary @build/ESP32WROOMInternetTemperatureDoorMonitor.ino.bin \
+  --data-binary @ESP32Scripts/build/esp32.esp32.esp32/ESP32WROOMInternetTemperatureDoorMonitor.ino.bin \
   http://YOUR_DEVICE_IP/update
 
 # 3. Wait ~6-10 s for reboot and verify new version, sensors, and queues
@@ -190,6 +204,8 @@ curl -s http://YOUR_DEVICE_IP/status
 | **Corrupted characters on Serial Monitor at 115200** | Normal ROM bootloader prints initial reset lines at `74880` baud, or macOS USB-UART sync glitch. | Ignore the first 1–2 lines at reset. If continuous, toggle baud `9600` → `115200`, check board is **ESP32 Dev Module**, and test with a direct USB cable. |
 | **No sound from buzzer, but Serial shows `ARMED` / `DISARMED`** | Loose jumper on `GPIO 25` or `GND`, or failed buzzer. | Unplug USB, reseat buzzer `+` (`GPIO 25`) and `-` (`GND`), reboot, and send `arm` / `disarm`. |
 | **Display shows `--°C` or `sensor.fault` event logged** | Loose DHT22 `DATA` (`GPIO 4`) wire, missing pull-up resistor, or failed sensor. | Check `3V3`/`GND`/`GPIO 4`. Bare 4-pin DHT22 requires a 4.7kΩ–10kΩ resistor between `VCC` and `DATA`. |
+| **`bmp_ok: false` or BMP280 `sensor.fault` logged** | Wrong I2C wiring, `CSB` not tied to `3V3`, `SDO` floating (`0x77` vs `0x76`), or wrong chip (`0x60` BME280). | Check `SDA = GPIO 21`, `SCL = GPIO 22`, `CSB = 3V3`, `SDO = GND`, and inspect `bmp_err` / `bmp_chip_id` in `/status` (`0x56`/`0x57`/`0x58` expected). |
+| **Display blank or garbled after upgrade to `v1.4.x`** | TM1637 still wired to old `GPIO 22/21` pins (now used by BMP280 I2C). | Move TM1637 `CLK` to **`GPIO 27`** and `DIO` to **`GPIO 26`**. |
 | **`sent` stays `0` or `dropped` increments in `status`** | Pi unreachable, wrong `LOGGER_URL` IP, or mismatched `LOGGER_TOKEN`. | Confirm `curl http://127.0.0.1:8080/health` on Pi, verify `0.0.0.0:8080`, and test `POST /events` with the same bearer token from another LAN device. |
 | **Door state always reads `OPEN` or always `CLOSED`** | Loose reed switch wire or magnet misaligned. | Move magnet away/closer while watching `curl -s http://YOUR_DEVICE_IP/status`. Verify wires are on `GPIO 32` and `GND`. |
 | **OTA upload (`POST /update`) rejected** | `401` = wrong Bearer token; `408` = upload > `90 s` / weak Wi-Fi; `409` = OTA or reboot already active; `413` = binary too large / wrong partition scheme; `415` = used `-F` multipart instead of `--data-binary`. | Verify `LOGGER_TOKEN`, confirm `No FS 4MB (2MB APP x2)` partition table, and send raw binary with `curl --data-binary` and `-H "Expect:"`. |
@@ -203,11 +219,11 @@ curl -s http://YOUR_DEVICE_IP/status
 
 ---
 
-## 5. Reference Firmware Snapshot (`ESP32WROOMInternetTemperatureDoorMonitor.ino`)
+## 5. Legacy Baseline Reference Snapshot (`v1.0`)
 
-> Note: The standalone latest sketch lives in [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino). Below is the earlier baseline snapshot for reference.
+> **Note:** The current standalone firmware (`v1.4.1`, with BMP280 on I2C `21/22`, TM1637 on `27/26`, `esp_http_server` OTA, dual queues, and configurable local barometric calibration) lives in [ESP32WROOMInternetTemperatureDoorMonitor.ino](ESP32WROOMInternetTemperatureDoorMonitor.ino). Below is the earlier `v1.0` baseline snapshot kept for historical reference.
 
-**Required Arduino Library:** `DHT sensor library` (Adafruit) + `Adafruit Unified Sensor`. Everything else is built into the ESP32 Arduino core.
+**Required Arduino Libraries for `v1.4.1`:** `DHT sensor library` (Adafruit) + `Adafruit BMP280 Library` + `Adafruit Unified Sensor` + `Adafruit BusIO`. Everything else is built into the ESP32 Arduino core.
 
 ```cpp
 #include <Arduino.h>
